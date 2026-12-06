@@ -53,6 +53,8 @@ const providerLoaders: Record<
   brave: () => import("./providers/brave").then((m) => m.braveProvider),
   searxng: () => import("./providers/searxng").then((m) => m.searxngProvider),
   exa: () => import("./providers/exa").then((m) => m.exaProvider),
+  keenable: () =>
+    import("./providers/keenable").then((m) => m.keenableProvider),
 };
 
 // Cache for loaded providers
@@ -290,3 +292,4 @@ export { serperProvider } from "./providers/serper";
 export { braveProvider } from "./providers/brave";
 export { searxngProvider } from "./providers/searxng";
 export { exaProvider } from "./providers/exa";
+export { keenableProvider } from "./providers/keenable";
