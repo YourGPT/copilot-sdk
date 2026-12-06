@@ -108,6 +108,7 @@ export {
   braveProvider,
   searxngProvider,
   exaProvider,
+  keenableProvider,
 } from "./webSearch";
 
 export type {
