@@ -327,6 +327,9 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
       await this.processRequest({ preCreatedMessageId });
       return true;
     } catch (error) {
+      // A transport that rejects on abort, or a session that fails after the
+      // chat was cleared, belongs to the abandoned turn: no error in the new chat.
+      if (generation !== this.turnGeneration) return false;
       this.handleError(error as Error);
       return false;
     }
@@ -424,6 +427,7 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     toolResults: Array<{ toolCallId: string; result: unknown }>,
   ): Promise<void> {
     this.debug("continueWithToolResults", toolResults);
+    const generation = this.turnGeneration;
 
     try {
       // Process results - extract attachments that should be added as user message
@@ -529,12 +533,14 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
       // is not enough for React 18 to render the loading state.
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      // A stop during the render yield must not restart generation.
-      if (this.status !== "submitted") return;
+      // A stop or clear during the render yield must not restart generation.
+      if (this.status !== "submitted" || generation !== this.turnGeneration)
+        return;
 
       // Continue request
       await this.processRequest();
     } catch (error) {
+      if (generation !== this.turnGeneration) return; // abandoned by clearMessages()
       this.handleError(error as Error);
     }
   }
@@ -650,6 +656,17 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
    */
   async regenerate(messageId?: string): Promise<void> {
     if (this.isBusy) return;
+    const generation = this.turnGeneration;
+    // Errors of a regeneration abandoned by clearMessages() are dropped; others
+    // still reach the caller, as before.
+    const request = async () => {
+      try {
+        await this.processRequest();
+      } catch (error) {
+        if (generation !== this.turnGeneration) return;
+        throw error;
+      }
+    };
 
     const messages = this.state.messages; // visible path
     let targetMessage: T | undefined;
@@ -682,7 +699,9 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
       this.callbacks.onMessagesChange?.(this._allMessages());
       this.state.status = "submitted";
       await Promise.resolve();
-      await this.processRequest();
+      // Cleared during the yield: do not send a request built from the empty chat.
+      if (generation !== this.turnGeneration) return;
+      await request();
       return;
     }
 
@@ -691,7 +710,7 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     if (targetIndex > 0) {
       this.state.setMessages(messages.slice(0, targetIndex));
       this.callbacks.onMessagesChange?.(this._allMessages());
-      await this.processRequest();
+      await request();
     }
   }
 

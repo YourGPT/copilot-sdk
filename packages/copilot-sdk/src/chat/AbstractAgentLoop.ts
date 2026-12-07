@@ -50,6 +50,12 @@ export class AbstractAgentLoop implements AgentLoopActions {
   private _maxIterationsReached = false;
   private _isProcessing = false;
   private _isCancelled = false;
+  /**
+   * The cancellation came from discarding a batch (clearToolExecutions, reset),
+   * not from cancel(). It is reported to the discarded batch's caller, but it does
+   * not refuse new work: the next executeToolCalls() starts normally.
+   */
+  private _cancelledByDiscard = false;
 
   // Cancellation support
   private abortController: AbortController | null = null;
@@ -266,10 +272,12 @@ export class AbstractAgentLoop implements AgentLoopActions {
    * Returns tool results for sending back to LLM
    */
   async executeToolCalls(toolCalls: ToolCallInfo[]): Promise<ToolResponse[]> {
-    // Check if cancelled
-    if (this._isCancelled) {
+    // Refuse work only after an explicit cancel() (until resetIterations()); a batch
+    // discarded by clearToolExecutions()/reset() does not block the next one.
+    if (this._isCancelled && !this._cancelledByDiscard) {
       return [];
     }
+    this._cancelledByDiscard = false;
 
     // Check iteration limit
     if (this._iteration >= this._maxIterations) {
@@ -550,6 +558,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
   clearToolExecutions(): void {
     // The executions (and their approval prompts) are being discarded, so no one
     // can approve them any more: settle them, then clear.
+    if (this.pendingApprovals.size > 0) this._cancelledByDiscard = true;
     this.settlePendingApprovals("Cancelled: tool executions cleared");
     this.setToolExecutions([]);
     this.setIteration(0);
@@ -614,6 +623,8 @@ export class AbstractAgentLoop implements AgentLoopActions {
    */
   cancel(): void {
     this._isCancelled = true;
+    // An explicit cancel refuses further work until resetIterations().
+    this._cancelledByDiscard = false;
     this._isProcessing = false;
 
     // Abort the controller to signal tools
@@ -646,10 +657,14 @@ export class AbstractAgentLoop implements AgentLoopActions {
     // this returns: keep it reported as cancelled so the caller does not continue
     // with the settled results. resetIterations() (called on the next user message)
     // clears the flag for new work.
-    const discardedBatch = this.pendingApprovals.size > 0;
+    // A batch still executing (not only one waiting on approval) is discarded too:
+    // its handlers get the abort signal and its results are reported as cancelled.
+    const discardedBatch = this._isProcessing || this.pendingApprovals.size > 0;
+    if (discardedBatch) this.abortController?.abort();
     this.clearToolExecutions();
     this._isProcessing = false;
     this._isCancelled = discardedBatch;
+    this._cancelledByDiscard = discardedBatch;
     this.abortController = null;
   }
 
@@ -661,6 +676,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
     this.setIteration(0);
     this._maxIterationsReached = false;
     this._isCancelled = false;
+    this._cancelledByDiscard = false;
   }
 
   /**

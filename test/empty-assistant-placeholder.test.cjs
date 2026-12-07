@@ -265,3 +265,74 @@ test("clearing mid-stream drops chunks the transport still delivers", async () =
   );
   assert.equal(chat.status, "ready");
 });
+
+// ---- PR 142 second-pass regressions ----
+test("a transport that rejects on abort does not put the cleared chat in an error state", async () => {
+  let rejectRequest;
+  const transport = {
+    send() {
+      return new Promise((_, reject) => {
+        rejectRequest = () => reject(new Error("request aborted"));
+      });
+    },
+    abort() {
+      rejectRequest?.();
+    },
+    isStreaming() {
+      return false;
+    },
+  };
+  const chat = new ChatWithTools({
+    runtimeUrl: "https://copilot.test/api/chat",
+    transport,
+    tools: [],
+  });
+  const sending = chat.sendMessage("hi");
+  await sleep(10);
+  chat.clearMessages();
+  assert.equal(await sending, false);
+  await sleep(10);
+  assert.deepEqual(chat.messages, []);
+  assert.equal(chat.error, undefined);
+  assert.equal(chat.status, "ready");
+});
+
+test("a session that fails after the chat was cleared leaves no error", async () => {
+  const chat = new ReactChat({
+    runtimeUrl: "https://copilot.test/api/chat",
+    onCreateSession: () =>
+      sleep(40).then(() => {
+        throw new Error("session failed");
+      }),
+  });
+  const sending = chat.sendMessage("hi");
+  await sleep(10);
+  chat.clearMessages();
+  assert.equal(await sending, false);
+  assert.equal(chat.error, undefined);
+  assert.equal(chat.status, "ready");
+});
+
+test("clearing during regenerate()'s yield sends no request (branch-aware chat)", async () => {
+  // Branch-aware state (ReactChat) yields before building the regenerated request;
+  // a clear in that window must not send a request built from the emptied chat.
+  // (Without a branch tree, regenerate() sends synchronously, before a clear can run.)
+  const bodies = [];
+  stubServer(bodies);
+  try {
+    const chat = new ReactChat({
+      runtimeUrl: "https://copilot.test/api/chat",
+      streaming: false,
+    });
+    assert.equal(await chat.sendMessage("hi"), true);
+    const regenerating = chat.regenerate();
+    chat.clearMessages();
+    await regenerating;
+    await sleep(10);
+    assert.equal(bodies.length, 1, "only the original message was sent");
+    assert.deepEqual(chat.messages, []);
+    assert.equal(chat.status, "ready");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

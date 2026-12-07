@@ -259,3 +259,14 @@ test("handleRequest serves a body with null array fields", async () => {
   assert.equal((await response.json()).content, "ok");
   assert.equal(calls(), 1);
 });
+
+test("400 responses carry the same CORS header as the runtime's JSON responses", async () => {
+  const { runtime } = fixtureRuntime();
+  const invalid = await runtime.handleRequest(post({ messages: "nope" }));
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.headers.get("access-control-allow-origin"), "*");
+  const ok = await runtime.handleRequest(
+    post({ messages: [{ role: "user", content: "hi" }], streaming: false }),
+  );
+  assert.equal(ok.headers.get("access-control-allow-origin"), "*");
+});

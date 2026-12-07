@@ -422,3 +422,66 @@ test("no state callbacks fire after dispose()", async () => {
   await sleep(5);
   assert.equal(callsAfterDispose, 0);
 });
+
+// ---- PR 142 second-pass regressions ----
+test("reset() aborts a batch that is still executing and reports it cancelled", async () => {
+  const loop = new AbstractAgentLoop({ maxIterations: 5 });
+  let aborted = false;
+  loop.registerTool(
+    noApprovalTool(
+      (_args, ctx) =>
+        new Promise((resolve) => {
+          ctx.signal.addEventListener("abort", () => {
+            aborted = true;
+            resolve({ success: true });
+          });
+        }),
+    ),
+  );
+  const run = loop.executeToolCalls([{ id: "c1", name: "danger", args: {} }]);
+  await sleep(5);
+  loop.reset();
+  assert.equal(aborted, true, "the running handler received the abort signal");
+  const [result] = await run;
+  assert.equal(result.success, false);
+  assert.equal(
+    loop.isCancelled,
+    true,
+    "the discarded batch's caller sees it cancelled",
+  );
+});
+
+test("a standalone loop accepts new work after clearToolExecutions() discarded an approval", async () => {
+  const { loop, run } = startPending();
+  await sleep(5);
+  loop.clearToolExecutions();
+  await run;
+  assert.equal(
+    loop.isCancelled,
+    true,
+    "the discarded caller sees it cancelled",
+  );
+  loop.registerTool(noApprovalTool(async () => ({ success: true, value: 1 })));
+  const next = await loop.executeToolCalls([
+    { id: "c2", name: "danger", args: {} },
+  ]);
+  assert.equal(next.length, 1);
+  assert.equal(next[0].success, true);
+  assert.equal(loop.isCancelled, false);
+});
+
+test("an explicit cancel() still refuses work until resetIterations()", async () => {
+  const loop = new AbstractAgentLoop({ maxIterations: 5 });
+  loop.registerTool(noApprovalTool(async () => ({ success: true })));
+  loop.cancel();
+  assert.deepEqual(
+    await loop.executeToolCalls([{ id: "c1", name: "danger", args: {} }]),
+    [],
+  );
+  loop.resetIterations();
+  assert.equal(
+    (await loop.executeToolCalls([{ id: "c2", name: "danger", args: {} }]))[0]
+      .success,
+    true,
+  );
+});

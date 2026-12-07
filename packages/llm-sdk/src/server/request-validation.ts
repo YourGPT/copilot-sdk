@@ -116,6 +116,11 @@ export function invalidChatRequestBody(message: string) {
 export function invalidChatRequestResponse(message: string): Response {
   return new Response(JSON.stringify(invalidChatRequestBody(message)), {
     status: 400,
-    headers: { "Content-Type": "application/json" },
+    // Same CORS header as the runtime's JSON responses, so a cross-origin client
+    // can read the INVALID_REQUEST body instead of seeing an opaque failure.
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    },
   });
 }
