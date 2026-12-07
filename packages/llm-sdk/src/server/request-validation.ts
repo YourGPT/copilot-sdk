@@ -57,7 +57,7 @@ export function describeInvalidChatRequest(body: unknown): string | null {
       typeof content !== "string" &&
       !Array.isArray(content)
     )
-      return `messages[${i}].content must be a string.`;
+      return `messages[${i}].content must be a string or an array of content parts.`;
     // null counts as absent: stores that persist missing fields as null send it.
     if (message.tool_calls != null && !Array.isArray(message.tool_calls))
       return `messages[${i}].tool_calls must be an array.`;

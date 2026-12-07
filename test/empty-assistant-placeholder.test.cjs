@@ -180,3 +180,88 @@ test("clearing while the session is being created sends only the new turn", asyn
     global.fetch = originalFetch;
   }
 });
+
+test("clearing mid-stream drops chunks the transport still delivers", async () => {
+  let clientToolRuns = 0;
+  let finished = false;
+  const transport = {
+    async send() {
+      return (async function* () {
+        yield { type: "message:start", id: "m1" };
+        yield { type: "message:delta", content: "Looking" };
+        await sleep(40); // the chat is cleared here; these chunks were already buffered
+        yield { type: "action:start", id: "s1", name: "server_tool" };
+        yield {
+          type: "action:end",
+          id: "s1",
+          name: "server_tool",
+          result: { ok: true },
+        };
+        yield { type: "message:end" };
+        yield {
+          type: "tool_calls",
+          toolCalls: [{ id: "c1", name: "t", args: {} }],
+        };
+        yield {
+          type: "done",
+          requiresAction: true,
+          messages: [
+            {
+              role: "assistant",
+              content: "Looking",
+              tool_calls: [
+                {
+                  id: "s1",
+                  type: "function",
+                  function: { name: "server_tool", arguments: "{}" },
+                },
+                {
+                  id: "c1",
+                  type: "function",
+                  function: { name: "t", arguments: "{}" },
+                },
+              ],
+            },
+            { role: "tool", tool_call_id: "s1", content: '{"ok":true}' },
+          ],
+        };
+      })();
+    },
+    abort() {},
+    isStreaming() {
+      return false;
+    },
+  };
+  const chat = new ChatWithTools(
+    {
+      runtimeUrl: "https://copilot.test/api/chat",
+      transport,
+      tools: [
+        {
+          name: "t",
+          description: "",
+          location: "client",
+          inputSchema: { type: "object", properties: {} },
+          handler: async () => {
+            clientToolRuns++;
+            return { success: true };
+          },
+        },
+      ],
+    },
+    { onFinish: () => (finished = true) },
+  );
+  const sending = chat.sendMessage("hi");
+  await sleep(10);
+  chat.clearMessages();
+  await sending;
+  await sleep(80);
+  assert.deepEqual(chat.messages, []);
+  assert.equal(clientToolRuns, 0, "no client tool runs for the abandoned turn");
+  assert.equal(
+    finished,
+    false,
+    "onFinish does not fire for the abandoned turn",
+  );
+  assert.equal(chat.status, "ready");
+});

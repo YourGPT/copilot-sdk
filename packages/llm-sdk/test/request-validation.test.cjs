@@ -62,7 +62,7 @@ const invalidBodies = [
   [
     "content: object",
     { messages: [{ role: "user", content: { a: 1 } }] },
-    /content must be a string/,
+    /content must be a string or an array of content parts/,
   ],
   [
     "tools: string",

@@ -504,10 +504,26 @@ export class ChatWithTools {
   }
 
   /**
+   * Cancel the tool batch that is running or waiting on approval: handlers get the
+   * abort signal, approvals are settled and the loop stops reporting work, so
+   * isLoading drops at once. Returns the ids of the calls that were still open.
+   * Their late results are dropped (the run is invalidated), so callers record
+   * them as cancelled.
+   */
+  private cancelOpenRun(): string[] {
+    const open = [...this.pendingToolCalls];
+    this.invalidateRun();
+    if (open.length) this.agentLoop.cancel();
+    return open;
+  }
+
+  /**
    * Clear all messages
    */
   clearMessages(): void {
-    this.invalidateRun();
+    // A tool still running would otherwise keep isLoading true and block the
+    // next message in the cleared chat.
+    this.cancelOpenRun();
     this.chat.clearMessages();
     this.agentLoop.clearToolExecutions();
   }
@@ -523,6 +539,10 @@ export class ChatWithTools {
    * Regenerate last response
    */
   async regenerate(messageId?: string): Promise<void> {
+    // A regenerated reply is a new turn, like sendMessage(): clear the iteration
+    // count and any cancellation left by stop() / clearToolExecutions(), or the
+    // tool calls of the new reply would be dropped without running.
+    this.agentLoop.resetIterations();
     await this.chat.regenerate(messageId);
   }
 
@@ -692,8 +712,9 @@ export class ChatWithTools {
     // Calls still waiting for a result (for example on an approval) are closed with
     // a cancelled result, as stop() does: the history stays valid and the chat
     // returns to "ready" instead of waiting for a run that will never continue.
-    const pending = [...this.pendingToolCalls];
-    this.invalidateRun();
+    // Running handlers are aborted (not left running) so "cancelled" in the
+    // history is true and isLoading clears.
+    const pending = this.cancelOpenRun();
     this.agentLoop.clearToolExecutions();
     if (pending.length)
       void this.chat.addToolResultMessages(

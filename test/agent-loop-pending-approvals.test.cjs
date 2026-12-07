@@ -269,3 +269,156 @@ test("ChatWithTools.clearToolExecutions() with a pending approval returns the ch
     assert.ok(requests[1].includes("tool:c1"), JSON.stringify(requests[1]));
   }
 });
+
+// ---- PR 142 review regressions ----
+const noApprovalTool = (handler) => ({
+  name: "danger",
+  description: "",
+  location: "client",
+  inputSchema: { type: "object", properties: {} },
+  handler,
+});
+function toolCallTransport(
+  requests,
+  callsFor = (n) => (n === 1 ? ["c1"] : []),
+) {
+  return {
+    async send(request) {
+      requests.push(request.messages.map((m) => m.role));
+      const ids = callsFor(requests.length);
+      if (ids.length)
+        return {
+          success: true,
+          content: "",
+          toolCalls: ids.map((id) => ({ id, name: "danger", args: {} })),
+          messages: [
+            {
+              role: "assistant",
+              content: "",
+              tool_calls: ids.map((id) => ({
+                id,
+                type: "function",
+                function: { name: "danger", arguments: "{}" },
+              })),
+            },
+          ],
+          requiresAction: true,
+        };
+      return {
+        success: true,
+        content: "ok",
+        messages: [{ role: "assistant", content: "ok" }],
+        requiresAction: false,
+      };
+    },
+    abort() {},
+    isStreaming() {
+      return false;
+    },
+  };
+}
+
+for (const how of ["clearToolExecutions", "stop"]) {
+  test(`regenerate() after ${how}() runs the new reply's tool calls`, async () => {
+    const requests = [];
+    const chat = new ChatWithTools({
+      runtimeUrl: "https://copilot.test/api/chat",
+      streaming: false,
+      transport: toolCallTransport(requests, (n) => (n <= 2 ? [`c${n}`] : [])),
+      tools: [approvalTool],
+    });
+    await chat.sendMessage("hello");
+    await sleep(20);
+    chat[how]();
+    await sleep(20);
+    await chat.regenerate();
+    await sleep(30);
+    // The regenerated call reaches the approval step instead of being dropped.
+    const execution = chat.toolExecutions.find((e) => e.id === "c2");
+    assert.ok(execution, "the regenerated tool call was executed");
+    assert.equal(execution.approvalStatus, "required");
+  });
+}
+
+test("clearToolExecutions() aborts a running tool instead of only recording it as cancelled", async () => {
+  const requests = [];
+  let aborted = false;
+  let release;
+  const chat = new ChatWithTools({
+    runtimeUrl: "https://copilot.test/api/chat",
+    streaming: false,
+    transport: toolCallTransport(requests),
+    tools: [
+      noApprovalTool(
+        (_args, ctx) =>
+          new Promise((resolve) => {
+            ctx.signal.addEventListener("abort", () => (aborted = true));
+            release = () => resolve({ success: true });
+          }),
+      ),
+    ],
+  });
+  await chat.sendMessage("hello");
+  await sleep(20);
+  chat.clearToolExecutions();
+  await sleep(10);
+  assert.equal(aborted, true, "the handler received the abort signal");
+  assert.equal(chat.isLoading, false);
+  assert.equal(chat.status, "ready");
+  release();
+  await sleep(20);
+  assert.equal(
+    requests.length,
+    1,
+    "the late result does not continue the chat",
+  );
+  assert.equal(await chat.sendMessage("again"), true);
+});
+
+test("clearMessages() with a running tool does not block the next message", async () => {
+  const requests = [];
+  let aborted = false;
+  const chat = new ChatWithTools({
+    runtimeUrl: "https://copilot.test/api/chat",
+    streaming: false,
+    transport: toolCallTransport(requests),
+    tools: [
+      noApprovalTool(
+        (_args, ctx) =>
+          new Promise(() => {
+            ctx.signal.addEventListener("abort", () => (aborted = true));
+          }),
+      ),
+    ],
+  });
+  await chat.sendMessage("hello");
+  await sleep(20);
+  chat.clearMessages();
+  await sleep(10);
+  assert.equal(aborted, true);
+  assert.equal(chat.isLoading, false);
+  assert.equal(await chat.sendMessage("again"), true);
+  await sleep(20);
+  assert.deepEqual(requests[1], ["user"]);
+});
+
+test("no state callbacks fire after dispose()", async () => {
+  let disposed = false;
+  let callsAfterDispose = 0;
+  const loop = new AbstractAgentLoop(
+    { maxIterations: 5 },
+    {
+      onExecutionsChange: () => {
+        if (disposed) callsAfterDispose++;
+      },
+    },
+  );
+  loop.registerTool(approvalTool);
+  const run = loop.executeToolCalls([{ id: "c1", name: "danger", args: {} }]);
+  await sleep(5);
+  loop.dispose();
+  disposed = true;
+  await run;
+  await sleep(5);
+  assert.equal(callsAfterDispose, 0);
+});

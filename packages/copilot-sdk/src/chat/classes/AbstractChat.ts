@@ -1194,8 +1194,14 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let pendingClientToolCalls: any[] | undefined;
 
+    // The turn this stream belongs to. clearMessages() abandons it: chunks the
+    // transport had already buffered (or a custom transport that ignores abort)
+    // must not write into the cleared chat, run tools or fire onFinish.
+    const generation = this.turnGeneration;
+
     // Process stream chunks
     for await (const chunk of stream) {
+      if (generation !== this.turnGeneration) break;
       chunkCount++;
       // Skip high-frequency delta chunks from the chunk log to reduce noise
       if (chunk.type !== "message:delta") {
@@ -1973,6 +1979,13 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     }
 
     this.debug("handleStreamResponse", `Processed ${chunkCount} chunks`);
+
+    // Abandoned by clearMessages(): skip finalization, status changes and callbacks.
+    if (generation !== this.turnGeneration) {
+      this.streamState = null;
+      this.debugGroupEnd();
+      return;
+    }
 
     // If streamState was already finalized (via message:end mid-stream), skip finalization
     if (!this.streamState) {

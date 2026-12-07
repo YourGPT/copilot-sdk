@@ -172,6 +172,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
   }
 
   private addToolExecution(execution: ToolExecution): void {
+    if (this._isDisposed) return;
     // Check for duplicate by ID - skip if already exists
     const existingIndex = this._toolExecutions.findIndex(
       (e) => e.id === execution.id,
@@ -197,6 +198,10 @@ export class AbstractAgentLoop implements AgentLoopActions {
    * Update a tool execution with partial data
    */
   updateToolExecution(id: string, update: Partial<ToolExecution>): void {
+    // A tool call resuming after dispose() (e.g. its approval was settled) must
+    // not call back into the owner: in React that is a state update on an
+    // unmounted component.
+    if (this._isDisposed) return;
     this._toolExecutions = this._toolExecutions.map((exec) =>
       exec.id === id ? { ...exec, ...update } : exec,
     );
