@@ -5,6 +5,7 @@ import {
   anthropicInputTokens,
   anthropicMaxTokens,
   type AnthropicThinking,
+  anthropicModelRules,
 } from "../core/anthropic-parameters";
 import {
   anthropicReplay,
@@ -86,7 +87,7 @@ export class AnthropicAdapter implements LLMAdapter {
 
   constructor(config: AnthropicAdapterConfig) {
     this.config = config;
-    this.model = config.model || "claude-3-5-sonnet-latest";
+    this.model = config.model || "claude-opus-5-5";
   }
 
   private async getClient() {
@@ -495,12 +496,15 @@ export class AnthropicAdapter implements LLMAdapter {
     // Check for web search configuration (from request or adapter config)
     const webSearchConfig = request.webSearch ?? this.config.webSearch;
     let serverToolConfiguration: Record<string, unknown> | undefined;
+    const modelRules = anthropicModelRules(request.config?.model || this.model);
 
     if (webSearchConfig) {
-      // Add web_search tool (using latest API version)
+      // Add the web_search tool. The dynamic-filtering version (web_search_20260209)
+      // exists only from the 4.6 generation; older models (Claude Haiku 4.5) take the
+      // basic web_search_20250305 tool.
       // allowed_callers: ["direct"] is required for Haiku models
       tools.push({
-        type: "web_search_20260209",
+        type: modelRules.webSearchTool,
         name: "web_search",
         allowed_callers: ["direct"],
       });
@@ -577,6 +581,20 @@ export class AnthropicAdapter implements LLMAdapter {
         if (anthropicToolOptions.disableParallelToolUse !== undefined) {
           toolChoice.disable_parallel_tool_use =
             anthropicToolOptions.disableParallelToolUse;
+        }
+
+        // Claude Opus 5.5, Sonnet 5.5 and Fable / Mythos reject forced tool choice
+        // with a 400. Fall back to "auto" (the prompt still names the tool) rather
+        // than failing the whole request.
+        if (
+          (toolChoice.type === "any" || toolChoice.type === "tool") &&
+          modelRules.rejectsForcedToolChoice
+        ) {
+          console.warn(
+            `[llm-sdk] ${request.config?.model || this.model}: forced tool_choice "${toolChoice.type}" is not supported by this model; using "auto".`,
+          );
+          toolChoice.type = "auto";
+          delete toolChoice.name;
         }
 
         options.tool_choice = toolChoice;

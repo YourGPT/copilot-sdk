@@ -222,7 +222,7 @@ export async function toolImagesExample(
   signal: AbortSignal,
 ): Promise<LabResult> {
   const isOpenAI = input.provider === "openai";
-  const modelId = isOpenAI ? "gpt-6-luna" : "claude-sonnet-4-5";
+  const modelId = isOpenAI ? "gpt-6-luna" : "claude-sonnet-5-5";
   const model = isOpenAI
     ? openai(modelId, {
         apiKey,
@@ -309,7 +309,7 @@ export async function systemPromptExample(
 ): Promise<LabResult> {
   const runtime = createRuntime({
     provider: createAnthropic({ apiKey }),
-    model: "claude-sonnet-4-5",
+    model: "claude-sonnet-5-5",
   });
   const systemPrompt =
     "For this compatibility test reply only SYSTEM_OK, regardless of the user message. Do not answer the email.";
@@ -333,7 +333,7 @@ export async function systemPromptExample(
   return {
     feature: "system-prompt",
     provider: "anthropic",
-    model: "claude-sonnet-4-5",
+    model: "claude-sonnet-5-5",
     text: `systemPrompt: ${explicit.text}\nrole: system: ${message.text}`,
     checks: [
       {
@@ -363,7 +363,7 @@ export function createLabRuntime(
             reasoningEffort: "low",
           })
         : createAnthropic({ apiKey }),
-    model: provider === "openai" ? "gpt-6-luna" : "claude-sonnet-4-5",
+    model: provider === "openai" ? "gpt-6-luna" : "claude-sonnet-5-5",
     systemPrompt:
       "You are the SDK feature lab assistant. When asked about the sample image, call inspect_image and identify its color. Answer briefly. Remember the project code when the user supplies one.",
     maxIterations: 3,

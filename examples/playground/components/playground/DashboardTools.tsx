@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLatest } from "@/hooks/useLatest";
 import { useTheme } from "next-themes";
 import { useTool, useTools } from "@yourgpt/copilot-sdk/react";
 import { builtinTools } from "@yourgpt/copilot-sdk/core";
@@ -31,13 +31,6 @@ interface DashboardToolsProps {
   toolsEnabled: ToolsEnabledConfig;
   generativeUI: GenerativeUIConfig;
   alphaConfig: AlphaConfig;
-}
-
-// Helper hook to get latest ref values (avoids stale closures)
-function useLatest<T>(value: T) {
-  const ref = useRef(value);
-  ref.current = value;
-  return ref;
 }
 
 // ===========================================

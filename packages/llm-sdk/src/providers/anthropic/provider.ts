@@ -16,7 +16,7 @@ import {
  * import { generateText } from '@yourgpt/llm-sdk';
  *
  * const result = await generateText({
- *   model: anthropic('claude-3-5-sonnet-20241022'),
+ *   model: anthropic('claude-opus-5-5'),
  *   prompt: 'Hello!',
  * });
  * ```
@@ -66,102 +66,43 @@ interface AnthropicModelConfig {
   maxTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases). */
+const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
+
+const CLAUDE_1M: AnthropicModelConfig = {
+  vision: true,
+  tools: true,
+  thinking: true,
+  pdf: true,
+  jsonMode: true,
+  maxTokens: 1000000,
+};
+const CLAUDE_200K: AnthropicModelConfig = { ...CLAUDE_1M, maxTokens: 200000 };
+
+/**
+ * Current Claude models (claude.com models overview, November 2026). `maxTokens` is the
+ * context window. Claude 3.x, Claude Sonnet 4 and Claude Opus 4 / 4.1 are retired on
+ * the Claude API, so they are no longer listed.
+ */
 const ANTHROPIC_MODELS: Record<string, AnthropicModelConfig> = {
-  // Claude 4 series
-  "claude-sonnet-4-20250514": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    pdf: true,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-  "claude-opus-4-20250514": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    pdf: true,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
+  // Current generation
+  "claude-fable-5-2": CLAUDE_1M,
+  "claude-opus-5-5": CLAUDE_1M,
+  "claude-sonnet-5-5": CLAUDE_1M,
+  "claude-haiku-5-5": CLAUDE_1M,
 
-  // Claude 3.7 series
-  "claude-3-7-sonnet-20250219": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    pdf: true,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-  "claude-3-7-sonnet-latest": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    pdf: true,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-
-  // Claude 3.5 series
-  "claude-3-5-sonnet-20241022": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: true,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-  "claude-3-5-sonnet-latest": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: true,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-  "claude-3-5-haiku-20241022": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: false,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-  "claude-3-5-haiku-latest": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: false,
-    jsonMode: true,
-    maxTokens: 200000,
-  },
-
-  // Claude 3 series
-  "claude-3-opus-20240229": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: false,
-    jsonMode: false,
-    maxTokens: 200000,
-  },
-  "claude-3-sonnet-20240229": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: false,
-    jsonMode: false,
-    maxTokens: 200000,
-  },
-  "claude-3-haiku-20240307": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    pdf: false,
-    jsonMode: false,
-    maxTokens: 200000,
-  },
+  // Still served
+  "claude-fable-5-1": CLAUDE_1M,
+  "claude-fable-5": CLAUDE_1M,
+  "claude-opus-5": CLAUDE_1M,
+  "claude-sonnet-5": CLAUDE_1M,
+  "claude-opus-4-8": CLAUDE_1M,
+  "claude-opus-4-7": CLAUDE_1M,
+  "claude-opus-4-6": CLAUDE_1M,
+  "claude-sonnet-4-6": CLAUDE_1M,
+  "claude-opus-4-5": CLAUDE_200K,
+  "claude-sonnet-4-5": CLAUDE_200K,
+  "claude-haiku-4-5": CLAUDE_200K,
 };
 
 // ============================================
@@ -212,7 +153,7 @@ export function anthropic(
   }
 
   const modelConfig =
-    ANTHROPIC_MODELS[modelId] ?? ANTHROPIC_MODELS["claude-3-5-sonnet-latest"];
+    ANTHROPIC_MODELS[modelId] ?? ANTHROPIC_MODELS[DEFAULT_ANTHROPIC_MODEL];
   const thinking = anthropicThinking(
     modelId,
     options.thinking &&

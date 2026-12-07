@@ -77,7 +77,7 @@ function ContextDemoSectionComponent({
           {/* Context JSON Preview */}
           <div className="rounded-lg border border-zinc-300 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3">
             <p className="text-[10px] font-mono text-zinc-400 mb-2">
-              // AI receives this context
+              {"// AI receives this context"}
             </p>
             <pre className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 overflow-x-auto">
               {`{

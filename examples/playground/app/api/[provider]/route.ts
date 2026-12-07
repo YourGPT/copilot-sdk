@@ -16,14 +16,23 @@ const providerFactories = {
   openrouter: createOpenRouter,
 } as const;
 
-// Environment variable names for each provider
-const envVarNames: Record<ProviderId, string> = {
-  openai: "OPENAI_API_KEY",
-  anthropic: "ANTHROPIC_API_KEY",
-  google: "GOOGLE_GENERATIVE_AI_API_KEY",
-  xai: "XAI_API_KEY",
-  openrouter: "OPENROUTER_API_KEY",
+// Environment variables checked for each provider, first match wins. Keep in step
+// with the key panel's status (lib/feature-lab/server.ts → labAvailability).
+const envVarNames: Record<ProviderId, string[]> = {
+  openai: ["OPENAI_API_KEY"],
+  anthropic: ["ANTHROPIC_API_KEY"],
+  google: ["GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_API_KEY"],
+  xai: ["XAI_API_KEY"],
+  openrouter: ["OPENROUTER_API_KEY"],
 };
+
+function envKey(providerId: ProviderId): string | undefined {
+  for (const name of envVarNames[providerId]) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return undefined;
+}
 
 export async function POST(
   request: Request,
@@ -44,8 +53,7 @@ export async function POST(
     // Get API key from header (client-provided) or fallback to env
     const url = new URL(request.url);
     const clientApiKey = request.headers.get("x-api-key");
-    const envVarName = envVarNames[providerId as ProviderId];
-    const apiKey = clientApiKey || process.env[envVarName];
+    const apiKey = clientApiKey || envKey(providerId as ProviderId);
 
     if (!apiKey) {
       return Response.json(
@@ -101,8 +109,7 @@ export async function GET(
     );
   }
 
-  const envVarName = envVarNames[providerId as ProviderId];
-  const hasEnvKey = !!process.env[envVarName];
+  const hasEnvKey = !!envKey(providerId as ProviderId);
 
   return Response.json({
     status: "ok",

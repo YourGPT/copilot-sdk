@@ -1,0 +1,5 @@
+---
+"@yourgpt/copilot-sdk": patch
+---
+
+Fix a client agent-loop hang: clearing messages, resetting or disposing the loop while a tool approval prompt was pending left `executeToolCalls()` unresolved and `isProcessing` stuck at `true`, so the chat could never send again. Pending approvals are now rejected whenever their executions are discarded, and the discarded run is not continued: clearing the chat no longer sends the rejected results back to the server as a new request. `ChatWithTools` / `createChatWithTools` are exported from `@yourgpt/copilot-sdk/react` for framework-agnostic use. SSE parsing also tolerates CRLF line endings and `data:` without the optional space, as produced by some proxies. `ChatWithTools.clearToolExecutions()` closes calls still waiting on an approval with a cancelled result and returns the chat to ready, and an approval settled by `cancel()`, `clearToolExecutions()`, `reset()` or `dispose()` now reports that reason instead of "rejected by user". Clearing the chat while a request is in flight, or while a session is being created, abandons that turn: nothing is written into the cleared chat and no second request is sent.

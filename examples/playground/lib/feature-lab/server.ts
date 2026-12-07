@@ -94,24 +94,46 @@ export function assertLabAccess(request: Request) {
       403,
     );
 }
+/**
+ * Providers the Copilot chat dashboard supports beyond the Feature Lab set. Their
+ * routes (`app/api/[provider]`) also fall back to these server variables, so the
+ * key panel should report them under the same local-development rules.
+ */
+const dashboardKeyNames: Record<string, string[]> = {
+  google: ["GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_API_KEY"],
+  xai: ["XAI_API_KEY"],
+};
+
 export function labAvailability(request: Request) {
   const local = allowsServerCredentials(request);
-  return Object.fromEntries(
-    providers.map((provider) => [
-      provider,
-      {
-        configured:
-          local &&
-          !!process.env[keyNames[provider]]?.trim() &&
-          (provider !== "cloudflare" ||
-            !!process.env.CLOUDFLARE_ACCOUNT_ID?.trim()),
-        requires:
-          provider === "cloudflare"
-            ? [keyNames[provider], "CLOUDFLARE_ACCOUNT_ID"]
-            : [keyNames[provider]],
-      },
-    ]),
-  );
+  return {
+    ...Object.fromEntries(
+      providers.map((provider) => [
+        provider,
+        {
+          configured:
+            local &&
+            !!process.env[keyNames[provider]]?.trim() &&
+            (provider !== "cloudflare" ||
+              !!process.env.CLOUDFLARE_ACCOUNT_ID?.trim()),
+          requires:
+            provider === "cloudflare"
+              ? [keyNames[provider], "CLOUDFLARE_ACCOUNT_ID"]
+              : [keyNames[provider]],
+        },
+      ]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(dashboardKeyNames).map(([provider, names]) => [
+        provider,
+        {
+          configured:
+            local && names.some((name) => !!process.env[name]?.trim()),
+          requires: names,
+        },
+      ]),
+    ),
+  };
 }
 export function parseInput(raw: unknown, action: string): LabInput {
   const input = inputSchema.parse(raw);

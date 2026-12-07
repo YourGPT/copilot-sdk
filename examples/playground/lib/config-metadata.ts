@@ -41,7 +41,7 @@ const provider = createOpenAI({
 });
 
 // Use in your API route
-const model = provider("gpt-4o");`,
+const model = provider("gpt-6-luna");`,
     codeLabel: "Provider Setup",
   },
 

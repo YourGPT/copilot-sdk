@@ -45,7 +45,7 @@ export const providers: ProviderConfig[] = [
   {
     id: "openai",
     name: "OpenAI",
-    model: "gpt-5-mini",
+    model: "gpt-6.1-terra",
     color: "#10a37f",
     keyPlaceholder: "sk-...",
     keyLink: "https://platform.openai.com/api-keys",
@@ -57,7 +57,7 @@ export const providers: ProviderConfig[] = [
   {
     id: "anthropic",
     name: "Anthropic",
-    model: "claude-haiku-4-5",
+    model: "claude-haiku-5-5",
     color: "#d97706",
     keyPlaceholder: "sk-ant-...",
     keyLink: "https://console.anthropic.com/settings/keys",
@@ -69,7 +69,7 @@ export const providers: ProviderConfig[] = [
   {
     id: "google",
     name: "Google",
-    model: "gemini-1.5-flash",
+    model: "gemini-3.8-flash",
     color: "#4285f4",
     keyPlaceholder: "AIza...",
     keyLink: "https://aistudio.google.com/apikey",
@@ -81,7 +81,7 @@ export const providers: ProviderConfig[] = [
   {
     id: "xai",
     name: "xAI",
-    model: "grok-3-fast",
+    model: "grok-4.3",
     color: "#1d9bf0",
     keyPlaceholder: "xai-...",
     keyLink: "https://console.x.ai/",
@@ -93,7 +93,7 @@ export const providers: ProviderConfig[] = [
   {
     id: "openrouter",
     name: "OpenRouter",
-    model: "anthropic/claude-3.5-sonnet",
+    model: "anthropic/claude-sonnet-5.5",
     color: "#6366f1",
     keyPlaceholder: "sk-or-...",
     keyLink: "https://openrouter.ai/keys",
@@ -167,7 +167,7 @@ export const INITIAL_API_KEYS: ApiKeys = {
 };
 
 // OpenRouter model options for the model selector (static fallback)
-// Source: https://openrouter.ai/api/v1/models (Verified: February 2026)
+// Source: https://openrouter.ai/api/v1/models (Verified: February 2026; current-generation entries added November 2026)
 export const OPENROUTER_MODELS: OpenRouterModelOption[] = [
   // OpenRouter Special
   {
@@ -176,6 +176,7 @@ export const OPENROUTER_MODELS: OpenRouterModelOption[] = [
     provider: "OpenRouter",
   },
   // OpenAI
+  { id: "openai/gpt-6-luna", name: "GPT-6 Luna", provider: "OpenAI" },
   { id: "openai/gpt-5.2-pro", name: "GPT-5.2 Pro", provider: "OpenAI" },
   { id: "openai/gpt-5.2", name: "GPT-5.2", provider: "OpenAI" },
   { id: "openai/gpt-5.2-chat", name: "GPT-5.2 Chat", provider: "OpenAI" },
@@ -183,6 +184,11 @@ export const OPENROUTER_MODELS: OpenRouterModelOption[] = [
   { id: "openai/gpt-5.1", name: "GPT-5.1", provider: "OpenAI" },
   { id: "openai/gpt-5.1-codex", name: "GPT-5.1 Codex", provider: "OpenAI" },
   // Anthropic
+  {
+    id: "anthropic/claude-sonnet-5.5",
+    name: "Claude Sonnet 5.5",
+    provider: "Anthropic",
+  },
   {
     id: "anthropic/claude-opus-4.6",
     name: "Claude Opus 4.6",
@@ -295,8 +301,8 @@ export const LOADER_VARIANTS = [
 // System prompt shared between routes and playground
 export const SYSTEM_PROMPT = `You are a helpful SDK demo assistant. You have access to tools that can interact with the dashboard.
 
-Be concise and helpful. When asked to perform actions or get information, use the appropriate tools.`;
+Be concise and helpful. When asked to perform actions or get information, use the appropriate tools. The app context you receive is live: after you run a tool it already reflects that tool's result, so trust the tool results and do not report the state as out of sync.`;
 
 // Default system prompt for the UI
 export const DEFAULT_SYSTEM_PROMPT =
-  "You are a helpful SDK demo assistant. Use available tools to interact with the dashboard. Be concise.";
+  "You are a helpful SDK demo assistant. Use available tools to interact with the dashboard. Be concise. The app context is live and already reflects the results of tools you have run; trust the tool results.";

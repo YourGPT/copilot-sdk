@@ -65,3 +65,11 @@ export type { ToolSearchMatch } from "./tool-selection";
 
 // Storage helpers (used internally by Runtime, exposed for custom server setups)
 export { extractInputMessages, mapOutputMessages } from "./storage-helpers";
+
+// Request validation (used by the HTTP entry points; exposed for custom servers)
+export {
+  describeInvalidChatRequest,
+  invalidChatRequestBody,
+  invalidChatRequestResponse,
+  INVALID_REQUEST_CODE,
+} from "./request-validation";

@@ -1,4 +1,8 @@
 import { Hono } from "hono";
+import {
+  describeInvalidChatRequest,
+  invalidChatRequestBody,
+} from "./request-validation";
 import { cors } from "hono/cors";
 import type { Runtime } from "./runtime";
 import type { RuntimeConfig } from "./types";
@@ -37,12 +41,26 @@ export function createHonoApp(runtime: Runtime): Hono {
   // Note: With Vercel AI SDK pattern, this is the same as /chat
   // Client sends tool results in messages, server doesn't wait
   app.post("/chat/loop", async (c) => {
+    // Untrusted input: reject a malformed body with 400 before any provider call.
+    let body: unknown;
     try {
-      const body = await c.req.json();
+      body = await c.req.json();
+    } catch {
+      return c.json(
+        invalidChatRequestBody("Request body must be valid JSON."),
+        400,
+      );
+    }
+    const problem = describeInvalidChatRequest(body);
+    if (problem) return c.json(invalidChatRequestBody(problem), 400);
+    try {
       const signal = c.req.raw.signal;
 
       // Process with tool support
-      const generator = runtime.processChatWithLoop(body, signal);
+      const generator = runtime.processChatWithLoop(
+        body as import("./types").ChatRequest,
+        signal,
+      );
       return createSSEResponse(generator);
     } catch (error) {
       return c.json(
@@ -207,6 +225,11 @@ export function createExpressMiddleware(
 
   return async (req: { body: unknown }, res: ExpressResponse) => {
     try {
+      const problem = describeInvalidChatRequest(req.body);
+      if (problem) {
+        res.status(400).json(invalidChatRequestBody(problem));
+        return;
+      }
       // Use the new StreamResult API - much simpler!
       const result = runtime.stream(req.body as import("./types").ChatRequest);
 

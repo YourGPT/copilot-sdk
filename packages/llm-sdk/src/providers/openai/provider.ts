@@ -63,15 +63,36 @@ interface OpenAIModelConfig {
   maxTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases, dated snapshots). */
+const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
+const GPT6: OpenAIModelConfig = {
+  vision: true,
+  tools: true,
+  jsonMode: true,
+  maxTokens: 1050000,
+};
+
 const OPENAI_MODELS: Record<string, OpenAIModelConfig> = {
-  // GPT-4o series
-  "gpt-4o": { vision: true, tools: true, jsonMode: true, maxTokens: 128000 },
+  // GPT-6.2 / 6.1 / 6 (reasoning models; 1,050,000-token context, 128K output)
+  "gpt-6.2-astra": GPT6,
+  "gpt-6.2-sol": GPT6,
+  "gpt-6.1-sol": GPT6,
+  "gpt-6.1-terra": GPT6,
+  "gpt-6-astra": GPT6,
+  "gpt-6-sol": GPT6,
+  "gpt-6-luna": GPT6,
+
+  // GPT-5.2
   "gpt-5.2": {
     vision: true,
     tools: true,
     jsonMode: true,
     maxTokens: 128000,
   },
+
+  // GPT-4o (deprecated: shuts down 14 January 2027; OpenAI names gpt-6-luna as successor)
+  "gpt-4o": { vision: true, tools: true, jsonMode: true, maxTokens: 128000 },
   "gpt-4o-2024-11-20": {
     vision: true,
     tools: true,
@@ -84,50 +105,6 @@ const OPENAI_MODELS: Record<string, OpenAIModelConfig> = {
     jsonMode: true,
     maxTokens: 128000,
   },
-
-  // GPT-4 Turbo
-  "gpt-4-turbo": {
-    vision: true,
-    tools: true,
-    jsonMode: true,
-    maxTokens: 128000,
-  },
-  "gpt-4-turbo-preview": {
-    vision: false,
-    tools: true,
-    jsonMode: true,
-    maxTokens: 128000,
-  },
-
-  // GPT-4
-  "gpt-4": { vision: false, tools: true, jsonMode: false, maxTokens: 8192 },
-  "gpt-4-32k": {
-    vision: false,
-    tools: true,
-    jsonMode: false,
-    maxTokens: 32768,
-  },
-
-  // GPT-3.5
-  "gpt-3.5-turbo": {
-    vision: false,
-    tools: true,
-    jsonMode: true,
-    maxTokens: 16385,
-  },
-
-  // O1 series (reasoning)
-  o1: { vision: true, tools: false, jsonMode: false, maxTokens: 128000 },
-  "o1-mini": { vision: true, tools: false, jsonMode: false, maxTokens: 128000 },
-  "o1-preview": {
-    vision: true,
-    tools: false,
-    jsonMode: false,
-    maxTokens: 128000,
-  },
-
-  // O3 series
-  "o3-mini": { vision: true, tools: false, jsonMode: false, maxTokens: 128000 },
 };
 
 // ============================================
@@ -255,7 +232,8 @@ export function openai(
   }
 
   // Get model config
-  const modelConfig = OPENAI_MODELS[modelId] ?? OPENAI_MODELS["gpt-4o"];
+  const modelConfig =
+    OPENAI_MODELS[modelId] ?? OPENAI_MODELS[DEFAULT_OPENAI_MODEL];
 
   return {
     provider: "openai",

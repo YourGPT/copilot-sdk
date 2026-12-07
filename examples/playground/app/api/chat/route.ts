@@ -7,7 +7,7 @@ const anthropic = createAnthropic({
 
 const runtime = createRuntime({
   provider: anthropic,
-  model: "claude-sonnet-4-20250514", // Use a model that supports web search
+  model: "claude-sonnet-5-5", // Use a model that supports web search
   systemPrompt: `You are a helpful assistant with web search capabilities.
 When users ask about current events, news, real-time data, or recent information, search the web to provide accurate and up-to-date answers.
 Always cite your sources when using web search results.`,
@@ -24,7 +24,7 @@ export async function GET() {
   return Response.json({
     status: "ok",
     provider: "anthropic",
-    model: "claude-sonnet-4-20250514",
+    model: "claude-sonnet-5-5",
     webSearch: {
       enabled: true,
       type: "native",

@@ -12,7 +12,7 @@ import { mapOpenAIFinishReason } from "../../core/tool-validation";
  * import { generateText } from '@yourgpt/llm-sdk';
  *
  * const result = await generateText({
- *   model: google('gemini-2.0-flash'),
+ *   model: google('gemini-3.8-flash'),
  *   prompt: 'Hello!',
  * });
  * ```
@@ -41,89 +41,45 @@ interface GoogleModelConfig {
   maxTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases). */
+const DEFAULT_GOOGLE_MODEL = "gemini-3.8-flash";
+
+/** 1M-token context; text, image, video, audio and PDF input (Google model pages, November 2026). */
+const GEMINI_MULTIMODAL: GoogleModelConfig = {
+  vision: true,
+  tools: true,
+  audio: true,
+  video: true,
+  maxTokens: 1048576,
+};
+
+/**
+ * Current Gemini API models (AI Studio models page, November 2026). Gemini 1.x, 2.0 and
+ * the 2.5 / 3.x preview snapshots are shut down; gemini-2.5-flash and gemini-2.5-pro
+ * are deprecated and route to gemini-3.5-flash-lite / gemini-3.8-flash from
+ * 1 December 2026.
+ */
 const GOOGLE_MODELS: Record<string, GoogleModelConfig> = {
-  // Gemini 2.5 (Experimental)
-  "gemini-2.5-pro-preview-05-06": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 1048576,
-  },
-  "gemini-2.5-flash-preview-05-20": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 1048576,
-  },
+  // Gemini 4
+  "gemini-4-carbon": GEMINI_MULTIMODAL,
+  "gemini-4-neon": GEMINI_MULTIMODAL,
+  "gemini-4-hydrogen": GEMINI_MULTIMODAL,
+  "gemini-4-argon": GEMINI_MULTIMODAL,
 
-  // Gemini 2.0
-  "gemini-2.0-flash": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 1048576,
-  },
-  "gemini-2.0-flash-exp": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 1048576,
-  },
-  "gemini-2.0-flash-lite": {
-    vision: true,
-    tools: true,
-    audio: false,
-    video: false,
-    maxTokens: 1048576,
-  },
-  "gemini-2.0-flash-thinking-exp": {
-    vision: true,
-    tools: false,
-    audio: false,
-    video: false,
-    maxTokens: 32767,
-  },
+  // Gemini 3.x (stable)
+  "gemini-3.8-flash": GEMINI_MULTIMODAL,
+  "gemini-3.6-flash": GEMINI_MULTIMODAL,
+  "gemini-3.5-flash-lite": GEMINI_MULTIMODAL,
+  "gemini-3.1-flash-lite": GEMINI_MULTIMODAL,
 
-  // Gemini 1.5
-  "gemini-1.5-pro": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 2097152,
-  },
-  "gemini-1.5-pro-latest": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 2097152,
-  },
-  "gemini-1.5-flash": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 1048576,
-  },
-  "gemini-1.5-flash-latest": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    maxTokens: 1048576,
-  },
-  "gemini-1.5-flash-8b": {
-    vision: true,
-    tools: true,
-    audio: false,
-    video: false,
-    maxTokens: 1048576,
-  },
+  // Gemini 3.x (preview)
+  "gemini-3.1-pro-preview": GEMINI_MULTIMODAL,
+  "gemini-3-flash-preview": GEMINI_MULTIMODAL,
+
+  // Gemini 2.5 (deprecated or served until further notice)
+  "gemini-2.5-flash": GEMINI_MULTIMODAL,
+  "gemini-2.5-pro": GEMINI_MULTIMODAL,
+  "gemini-2.5-flash-lite": GEMINI_MULTIMODAL,
 };
 
 // ============================================
@@ -151,10 +107,10 @@ export interface GoogleProviderOptions {
  * @example
  * ```ts
  * // Basic usage
- * const model = google('gemini-2.0-flash');
+ * const model = google('gemini-3.8-flash');
  *
  * // With custom options
- * const model = google('gemini-1.5-pro', {
+ * const model = google('gemini-3.1-pro-preview', {
  *   apiKey: 'your-api-key',
  * });
  * ```
@@ -184,7 +140,7 @@ export function google(
 
   // Get model config
   const modelConfig =
-    GOOGLE_MODELS[modelId] ?? GOOGLE_MODELS["gemini-2.0-flash"];
+    GOOGLE_MODELS[modelId] ?? GOOGLE_MODELS[DEFAULT_GOOGLE_MODEL];
 
   return {
     provider: "google",
@@ -195,7 +151,7 @@ export function google(
       supportsTools: modelConfig.tools,
       supportsStreaming: true,
       supportsJsonMode: true,
-      supportsThinking: modelId.includes("thinking"),
+      supportsThinking: /^gemini-(3|4)/.test(modelId),
       supportsPDF: true,
       maxTokens: modelConfig.maxTokens,
       supportedImageTypes: modelConfig.vision
@@ -226,6 +182,8 @@ export function google(
           id: tc.id,
           name: tc.function.name,
           args: JSON.parse(tc.function.arguments || "{}"),
+          // Gemini's thought signature; the next request is rejected without it.
+          ...(tc.extra_content ? { extra_content: tc.extra_content } : {}),
         }),
       );
 
@@ -265,7 +223,17 @@ export function google(
         id: string;
         name: string;
         arguments: string;
+        extra_content?: Record<string, unknown>;
       } | null = null;
+      const emitToolCall = (call: NonNullable<typeof currentToolCall>) => ({
+        type: "tool-call" as const,
+        toolCall: {
+          id: call.id,
+          name: call.name,
+          args: JSON.parse(call.arguments || "{}"),
+          ...(call.extra_content ? { extra_content: call.extra_content } : {}),
+        },
+      });
       // Gemini can end a tool-calling turn with "stop"; report it as the tool turn it is.
       let madeToolCalls = false;
 
@@ -294,23 +262,22 @@ export function google(
               // New tool call - emit previous if exists
               if (currentToolCall) {
                 madeToolCalls = true;
-                yield {
-                  type: "tool-call",
-                  toolCall: {
-                    id: currentToolCall.id,
-                    name: currentToolCall.name,
-                    args: JSON.parse(currentToolCall.arguments || "{}"),
-                  },
-                };
+                yield emitToolCall(currentToolCall);
               }
               currentToolCall = {
                 id: tc.id,
                 name: tc.function?.name ?? "",
                 arguments: tc.function?.arguments ?? "",
+                ...(tc.extra_content
+                  ? { extra_content: tc.extra_content }
+                  : {}),
               };
-            } else if (currentToolCall && tc.function?.arguments) {
-              // Append arguments
-              currentToolCall.arguments += tc.function.arguments;
+            } else if (currentToolCall) {
+              // Append arguments; a signature can arrive on a later chunk.
+              if (tc.function?.arguments)
+                currentToolCall.arguments += tc.function.arguments;
+              if (tc.extra_content)
+                currentToolCall.extra_content = tc.extra_content;
             }
           }
         }
@@ -320,14 +287,7 @@ export function google(
           // Emit pending tool call
           if (currentToolCall) {
             madeToolCalls = true;
-            yield {
-              type: "tool-call",
-              toolCall: {
-                id: currentToolCall.id,
-                name: currentToolCall.name,
-                args: JSON.parse(currentToolCall.arguments || "{}"),
-              },
-            };
+            yield emitToolCall(currentToolCall);
             currentToolCall = null;
           }
 
@@ -406,6 +366,8 @@ function formatMessagesForGoogle(messages: CoreMessage[]): any[] {
               name: tc.name,
               arguments: JSON.stringify(tc.args),
             },
+            // Replay Gemini's thought signature with the call it belongs to.
+            ...(tc.extra_content ? { extra_content: tc.extra_content } : {}),
           }));
         }
         return assistantMsg;

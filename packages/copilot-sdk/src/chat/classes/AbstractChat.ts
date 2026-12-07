@@ -110,6 +110,14 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
   // into message history.
   private _activePlaceholderMessageId: string | undefined = undefined;
 
+  /**
+   * Bumped by clearMessages(). A turn captures it when it starts and drops its
+   * own work after any await if it has changed, so a request that was in
+   * flight (or waiting for a session) never writes into the cleared chat or
+   * sends a second request.
+   */
+  private turnGeneration = 0;
+
   constructor(init: ChatInit<T>) {
     this.config = {
       runtimeUrl: init.runtimeUrl,
@@ -209,6 +217,7 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     }
 
     this.debug("sendMessage", { content, attachments, options });
+    const generation = this.turnGeneration;
 
     try {
       // IMPORTANT: Resolve any pending tool_calls before sending
@@ -297,7 +306,10 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
               throw err;
             });
         }
-        this.config.threadId = await this.sessionInitPromise;
+        const threadId = await this.sessionInitPromise;
+        // The chat was cleared while the session was created: abandon this turn.
+        if (generation !== this.turnGeneration) return false;
+        this.config.threadId = threadId;
         this.debug("sendMessage", { threadId: this.config.threadId });
       }
       // No threadId at this point — that's OK.
@@ -309,6 +321,7 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
 
       // Yield to allow UI to render loading state (important for non-streaming)
       await Promise.resolve();
+      if (generation !== this.turnGeneration) return false;
 
       // Send request — pass pre-created ID so processRequest reuses it
       await this.processRequest({ preCreatedMessageId });
@@ -604,6 +617,16 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
    * Clear all messages
    */
   clearMessages(): void {
+    // Clearing abandons any turn in progress (see turnGeneration).
+    this.turnGeneration++;
+    // Stop any request in flight and return to "ready", otherwise the status
+    // would stay "submitted" and block sending.
+    if (this.isBusy) {
+      this.transport.abort();
+      this.state.status = "ready";
+      this.callbacks.onStatusChange?.("ready");
+    }
+    this._activePlaceholderMessageId = undefined;
     this.state.clearMessages();
     this.callbacks.onMessagesChange?.([]);
   }
@@ -729,6 +752,7 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
   protected async processRequest(options?: {
     preCreatedMessageId?: string;
   }): Promise<void> {
+    const generation = this.turnGeneration;
     // Build request
     const request = this.buildRequest();
 
@@ -756,6 +780,8 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
 
     // Send request
     const response = await this.transport.send(request);
+    // The chat was cleared while the request was in flight: drop the response.
+    if (generation !== this.turnGeneration) return;
 
     // Check if streaming or JSON
     if (this.isAsyncIterable(response)) {
@@ -1062,11 +1088,13 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     const systemPrompt = this.dynamicContext
       ? `${this.config.systemPrompt || ""}\n\n## Current App Context:\n${this.dynamicContext}`.trim()
       : this.config.systemPrompt;
-    const rawMessages = this.requestMessageTransform
-      ? (this.requestMessageTransform(
-          this.state.messages as UIMessage[],
-        ) as T[])
-      : this.state.messages;
+    const rawMessages = (
+      this.requestMessageTransform
+        ? (this.requestMessageTransform(
+            this.state.messages as UIMessage[],
+          ) as T[])
+        : this.state.messages
+    ).filter((message) => !this.isEmptyAssistantTurn(message));
 
     // Inline text-file attachments before optimization
     const processedMessages = this.inlineTextAttachments(rawMessages);
@@ -1097,6 +1125,30 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
         : undefined,
       __skills: this.inlineSkills.length ? this.inlineSkills : undefined,
     };
+  }
+
+  /**
+   * An assistant message that carries nothing for the model: no text, tool calls,
+   * attachments, server tool executions or provider replay state. The streaming
+   * placeholder that sendMessage() pushes before the first request is one; it must
+   * not be sent, because Gemini's OpenAI-compatible endpoint rejects
+   * `{ role: "assistant", content: "" }` with a 400 (OpenAI silently ignores it).
+   */
+  private isEmptyAssistantTurn(message: T): boolean {
+    // Judged by content alone, never by id: once the streaming placeholder has
+    // been finalized (text and/or tool calls) it is the real assistant turn and
+    // must be sent, even while its stream is still open.
+    if (message.role !== "assistant") return false;
+    const content =
+      typeof message.content === "string" ? message.content.trim() : "";
+    return (
+      content === "" &&
+      !message.toolCalls?.length &&
+      !message.attachments?.length &&
+      !(message.metadata as { toolExecutions?: unknown[] } | undefined)
+        ?.toolExecutions?.length &&
+      !message.providerMetadata
+    );
   }
 
   /**
@@ -1973,8 +2025,11 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
 
     this.callbacks.onMessagesChange?.(this._allMessages());
 
-    // Stream completed successfully — placeholder is now a real message, clear tracker
-    this._activePlaceholderMessageId = undefined;
+    // Stream completed successfully — placeholder is now a real message. Clear the
+    // tracker only if it is still this stream's placeholder: a tool continuation
+    // can already have started the next request with its own placeholder.
+    if (this._activePlaceholderMessageId === preCreatedMessageId)
+      this._activePlaceholderMessageId = undefined;
 
     // Close the stream group opened at the start of handleStreamResponse
     this.debugGroupEnd();

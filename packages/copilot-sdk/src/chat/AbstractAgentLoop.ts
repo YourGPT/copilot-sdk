@@ -68,6 +68,8 @@ export class AbstractAgentLoop implements AgentLoopActions {
       resolve: (result: {
         approved: boolean;
         extraData?: Record<string, unknown>;
+        /** Set when the approval was settled by cancel/clear/dispose, not the user. */
+        reason?: string;
       }) => void;
       execution: ToolExecution;
     }
@@ -367,13 +369,15 @@ export class AbstractAgentLoop implements AgentLoopActions {
       const approvalResult = await this.waitForApproval(toolCall.id, execution);
 
       if (!approvalResult.approved) {
+        // A user rejection, or a cancel/clear/dispose that settled the approval
+        // (then the reason is kept instead of being reported as a rejection).
         const rejectedResult: ToolResponse = {
           toolCallId: toolCall.id,
           success: false,
-          error: "Tool execution was rejected by user",
+          error: approvalResult.reason ?? "Tool execution was rejected by user",
         };
         this.updateToolExecution(toolCall.id, {
-          status: "rejected",
+          status: approvalResult.reason ? "failed" : "rejected",
           approvalStatus: "rejected",
           error: rejectedResult.error,
           completedAt: new Date(),
@@ -453,10 +457,41 @@ export class AbstractAgentLoop implements AgentLoopActions {
   private waitForApproval(
     executionId: string,
     execution: ToolExecution,
-  ): Promise<{ approved: boolean; extraData?: Record<string, unknown> }> {
+  ): Promise<{
+    approved: boolean;
+    extraData?: Record<string, unknown>;
+    reason?: string;
+  }> {
     return new Promise((resolve) => {
       this.pendingApprovals.set(executionId, { resolve, execution });
     });
+  }
+
+  /**
+   * Resolve every pending approval as rejected so the awaiting executeToolCalls()
+   * promise settles. A pending approval whose promise is dropped (clear, reset,
+   * dispose) would otherwise never resolve, leaving isProcessing true and the
+   * chat blocked from sending the next message.
+   */
+  private settlePendingApprovals(error: string): void {
+    if (this.pendingApprovals.size > 0) {
+      // The batch these approvals belong to is being discarded, not completed:
+      // report it as cancelled (like cancel()) so a caller awaiting
+      // executeToolCalls() does not continue the conversation with the results.
+      this._isCancelled = true;
+      this._isProcessing = false;
+      this.abortController?.abort();
+    }
+    for (const [id, pending] of this.pendingApprovals) {
+      pending.resolve({ approved: false, reason: error });
+      this.updateToolExecution(id, {
+        status: "failed",
+        approvalStatus: "rejected",
+        error,
+        completedAt: new Date(),
+      });
+    }
+    this.pendingApprovals.clear();
   }
 
   // ============================================
@@ -508,6 +543,9 @@ export class AbstractAgentLoop implements AgentLoopActions {
    * Clear all tool executions
    */
   clearToolExecutions(): void {
+    // The executions (and their approval prompts) are being discarded, so no one
+    // can approve them any more: settle them, then clear.
+    this.settlePendingApprovals("Cancelled: tool executions cleared");
     this.setToolExecutions([]);
     this.setIteration(0);
     this._maxIterationsReached = false;
@@ -577,16 +615,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
     this.abortController?.abort();
 
     // Reject all pending approvals
-    for (const [id, pending] of this.pendingApprovals) {
-      pending.resolve({ approved: false });
-      this.updateToolExecution(id, {
-        status: "failed",
-        approvalStatus: "rejected",
-        error: "Cancelled by user",
-        completedAt: new Date(),
-      });
-    }
-    this.pendingApprovals.clear();
+    this.settlePendingApprovals("Cancelled by user");
 
     // Mark any executing tools as failed
     for (const exec of this._toolExecutions) {
@@ -608,9 +637,14 @@ export class AbstractAgentLoop implements AgentLoopActions {
    * Reset the agent loop for a new conversation
    */
   reset(): void {
+    // A batch waiting on an approval is discarded, and its caller resumes only after
+    // this returns: keep it reported as cancelled so the caller does not continue
+    // with the settled results. resetIterations() (called on the next user message)
+    // clears the flag for new work.
+    const discardedBatch = this.pendingApprovals.size > 0;
     this.clearToolExecutions();
-    this.pendingApprovals.clear();
-    this._isCancelled = false;
+    this._isProcessing = false;
+    this._isCancelled = discardedBatch;
     this.abortController = null;
   }
 
@@ -668,10 +702,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
     this._isDisposed = true;
 
     // Reject all pending approvals
-    for (const [_id, pending] of this.pendingApprovals) {
-      pending.resolve({ approved: false });
-    }
-    this.pendingApprovals.clear();
+    this.settlePendingApprovals("Cancelled: agent loop disposed");
 
     // Tools persist for React StrictMode revive() - ref counting handles lifecycle
     this._toolExecutions = [];
