@@ -26,6 +26,12 @@ import type { StreamChunk } from "../../interfaces";
  * ```
  */
 export function parseSSELine(line: string): StreamChunk | null {
+  // Tolerate CRLF framing: splitting on "\n" leaves a trailing "\r" that must
+  // not break the "[DONE]" marker or the JSON parse.
+  if (line.endsWith("\r")) {
+    line = line.slice(0, -1);
+  }
+
   // Skip empty lines
   if (!line || line.trim() === "") {
     return null;
@@ -36,9 +42,10 @@ export function parseSSELine(line: string): StreamChunk | null {
     return null;
   }
 
-  // Parse data lines
-  if (line.startsWith("data: ")) {
-    const data = line.slice(6); // Remove "data: " prefix
+  // Parse data lines. Per the SSE spec the field separator is ":" followed by
+  // at most one optional space, so "data:{...}" is as valid as "data: {...}".
+  if (line.startsWith("data:")) {
+    const data = line.startsWith("data: ") ? line.slice(6) : line.slice(5);
 
     // Handle [DONE] marker
     if (data === "[DONE]") {

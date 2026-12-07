@@ -82,7 +82,7 @@ export class OpenAIAdapter implements LLMAdapter {
 
   constructor(config: OpenAIAdapterConfig) {
     this.config = config;
-    this.model = config.model || "gpt-4o";
+    this.model = config.model || "gpt-6-luna";
     this.provider = OpenAIAdapter.resolveProviderName(config.baseUrl);
   }
 

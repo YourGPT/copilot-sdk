@@ -33,101 +33,59 @@ interface ModelCapabilities {
   outputTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases). */
+export const DEFAULT_XAI_MODEL = "grok-4.3";
+
+/**
+ * Current xAI models (docs.x.ai models page, November 2026). Grok 2, Grok 3, Grok 4,
+ * the Grok 4 Fast / 4.1 Fast variants and grok-code-fast-1 were retired on
+ * 15 May 2026; requests for them are redirected to grok-4.3 and billed at its rate.
+ */
 const XAI_MODELS: Record<string, ModelCapabilities> = {
-  // Grok 4.1 Fast (Latest - December 2025)
-  "grok-4-1-fast-reasoning": {
-    vision: false,
+  // Grok 4.7 (flagship), 4.6, 4.5: 500K context
+  "grok-4.7": {
+    vision: true,
     tools: true,
-    maxTokens: 2000000,
+    maxTokens: 500000,
     outputTokens: 16384,
   },
-  "grok-4-1-fast-non-reasoning": {
-    vision: false,
+  "grok-4.6": {
+    vision: true,
     tools: true,
-    maxTokens: 2000000,
+    maxTokens: 500000,
+    outputTokens: 16384,
+  },
+  "grok-4.5": {
+    vision: true,
+    tools: true,
+    maxTokens: 500000,
     outputTokens: 16384,
   },
 
-  // Grok 4 Fast (September 2025)
-  "grok-4-fast-reasoning": {
-    vision: false,
-    tools: true,
-    maxTokens: 2000000,
-    outputTokens: 16384,
-  },
-  "grok-4-fast-non-reasoning": {
-    vision: false,
-    tools: true,
-    maxTokens: 2000000,
-    outputTokens: 16384,
-  },
-
-  // Grok 4 (July 2025)
-  "grok-4": {
+  // Grok 4.3 and 4.20: 1M context
+  "grok-4.3": {
     vision: true,
     tools: true,
-    maxTokens: 256000,
+    maxTokens: 1000000,
     outputTokens: 16384,
   },
-  "grok-4-0709": {
+  "grok-4.20-0309-reasoning": {
     vision: true,
     tools: true,
-    maxTokens: 256000,
+    maxTokens: 1000000,
     outputTokens: 16384,
   },
-
-  // Grok 3 (February 2025) - Stable
-  "grok-3-beta": {
+  "grok-4.20-0309-non-reasoning": {
     vision: true,
     tools: true,
-    maxTokens: 131072,
-    outputTokens: 8192,
-  },
-  "grok-3-fast": {
-    vision: false,
-    tools: true,
-    maxTokens: 131072,
-    outputTokens: 8192,
-  },
-  "grok-3-mini-beta": {
-    vision: false,
-    tools: true,
-    maxTokens: 32768,
-    outputTokens: 8192,
-  },
-  "grok-3-mini-fast-beta": {
-    vision: false,
-    tools: true,
-    maxTokens: 32768,
-    outputTokens: 8192,
-  },
-
-  // Grok Code Fast (August 2025)
-  "grok-code-fast-1": {
-    vision: false,
-    tools: true,
-    maxTokens: 256000,
+    maxTokens: 1000000,
     outputTokens: 16384,
   },
-
-  // Grok 2 (Legacy - for backward compatibility)
-  "grok-2": {
+  "grok-4.20-multi-agent-0309": {
     vision: true,
     tools: true,
-    maxTokens: 131072,
-    outputTokens: 4096,
-  },
-  "grok-2-latest": {
-    vision: true,
-    tools: true,
-    maxTokens: 131072,
-    outputTokens: 4096,
-  },
-  "grok-2-mini": {
-    vision: false,
-    tools: true,
-    maxTokens: 131072,
-    outputTokens: 4096,
+    maxTokens: 1000000,
+    outputTokens: 16384,
   },
 };
 
@@ -143,13 +101,13 @@ const XAI_MODELS: Record<string, ModelCapabilities> = {
  * const xai = createXAI({ apiKey: '...' });
  *
  * // Callable - Vercel AI SDK style
- * const model = xai('grok-2');
+ * const model = xai('grok-4.3');
  *
  * // Also supports method call (backward compatible)
- * const model2 = xai.languageModel('grok-2');
+ * const model2 = xai.languageModel('grok-4.3');
  *
  * // Check capabilities
- * const caps = xai.getCapabilities('grok-2');
+ * const caps = xai.getCapabilities('grok-4.3');
  * ```
  */
 export function createXAI(config: XAIProviderConfig = {}): AIProvider {
@@ -166,7 +124,7 @@ export function createXAI(config: XAIProviderConfig = {}): AIProvider {
 
   // Get capabilities helper
   const getCapabilities = (modelId: string): ProviderCapabilities => {
-    const model = XAI_MODELS[modelId] ?? XAI_MODELS["grok-3-fast"];
+    const model = XAI_MODELS[modelId] ?? XAI_MODELS[DEFAULT_XAI_MODEL];
 
     return {
       supportsVision: model.vision,

@@ -1052,6 +1052,17 @@ export function formatMessagesForOpenAI(
       });
     } else if (msg.role === "assistant") {
       const hasToolCalls = msg.tool_calls && msg.tool_calls.length > 0;
+      // An assistant turn with no text, no tool calls and no replay state says nothing
+      // to the model, and OpenAI-compatible endpoints differ on it: OpenAI ignores
+      // `content: ""`, Gemini rejects it with a 400. Clients can send one (the Copilot
+      // streaming placeholder), so drop it here for every OpenAI-format provider.
+      if (
+        !hasToolCalls &&
+        (msg.content == null || msg.content === "") &&
+        // Metadata keeps the turn only when it is actually sent along.
+        !(preserveProviderMetadata && msg.providerMetadata)
+      )
+        continue;
       const assistantMsg: OpenAIMessage = {
         role: "assistant",
         // Gemini/xAI (OpenAI-compatible) reject content: "" on assistant messages with tool_calls

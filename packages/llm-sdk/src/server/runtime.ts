@@ -33,6 +33,11 @@ import type {
 import type { StorageAdapter } from "../core/types";
 import { extractInputMessages, mapOutputMessages } from "./storage-helpers";
 import { createSSEResponse } from "./streaming";
+import {
+  describeInvalidChatRequest,
+  invalidChatRequestBody,
+  invalidChatRequestResponse,
+} from "./request-validation";
 import { StreamResult, type CollectedResult } from "./stream-result";
 import { GenerateResult } from "./generate-result";
 import {
@@ -334,7 +339,16 @@ export class Runtime {
     options?: HandleRequestOptions,
   ): Promise<Response> {
     try {
-      const body = (await request.json()) as ChatRequest;
+      // Untrusted input: reject a malformed body with 400 before any provider call.
+      let parsed: unknown;
+      try {
+        parsed = await request.json();
+      } catch {
+        return invalidChatRequestResponse("Request body must be valid JSON.");
+      }
+      const problem = describeInvalidChatRequest(parsed);
+      if (problem) return invalidChatRequestResponse(problem);
+      const body = parsed as ChatRequest;
 
       if (this.config.debug) {
         console.log("[Copilot SDK] Request:", {
@@ -2489,6 +2503,11 @@ export class Runtime {
       },
     ) => {
       try {
+        const problem = describeInvalidChatRequest(req.body);
+        if (problem) {
+          res.status(400).json(invalidChatRequestBody(problem));
+          return;
+        }
         const result = this.stream(req.body);
 
         if (options?.format === "text") {

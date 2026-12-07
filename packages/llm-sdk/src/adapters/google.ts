@@ -57,7 +57,11 @@ export interface GoogleAdapterConfig {
 type GeminiPart =
   | { text: string }
   | { inlineData: { mimeType: string; data: string } }
-  | { functionCall: { name: string; args: Record<string, unknown> } }
+  | {
+      functionCall: { name: string; args: Record<string, unknown> };
+      /** Gemini 3 thought signature; must be replayed with the call it belongs to. */
+      thoughtSignature?: string;
+    }
   | { functionResponse: { name: string; response: Record<string, unknown> } };
 
 /**
@@ -149,7 +153,39 @@ function attachmentToGeminiPart(attachment: {
 /**
  * Convert Message to Gemini content format
  */
-function messageToGeminiContent(msg: Message): GeminiContent | null {
+/**
+ * Tool-call id → function name from the assistant messages of a conversation.
+ * Gemini's functionResponse must name the function it answers.
+ */
+function toolNamesFrom(
+  messages: ReadonlyArray<{ role?: unknown; tool_calls?: unknown }>,
+): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const msg of messages) {
+    if (msg.role !== "assistant" || !Array.isArray(msg.tool_calls)) continue;
+    for (const tc of msg.tool_calls as Array<{
+      id?: string;
+      function?: { name?: string };
+    }>) {
+      if (tc?.id && tc.function?.name) names.set(tc.id, tc.function.name);
+    }
+  }
+  return names;
+}
+
+function thoughtSignatureOf(toolCall: unknown): string | undefined {
+  const signature = (
+    toolCall as {
+      extra_content?: { google?: { thought_signature?: unknown } };
+    }
+  )?.extra_content?.google?.thought_signature;
+  return typeof signature === "string" && signature ? signature : undefined;
+}
+
+function messageToGeminiContent(
+  msg: Message,
+  toolNames: ReadonlyMap<string, string> = new Map(),
+): GeminiContent | null {
   // Skip system messages (handled separately)
   if (msg.role === "system") return null;
 
@@ -169,10 +205,11 @@ function messageToGeminiContent(msg: Message): GeminiContent | null {
       responseData = { result: msg.content || "" };
     }
 
-    // Need to get the tool name from somewhere - use tool_call_id as fallback
-    // In practice, we'd need to track the mapping
+    // The function name comes from the assistant tool call this result answers.
     const toolName =
-      (msg.metadata as { toolName?: string })?.toolName || "tool";
+      toolNames.get(msg.tool_call_id ?? "") ||
+      (msg.metadata as { toolName?: string })?.toolName ||
+      "tool";
 
     parts.push({
       functionResponse: {
@@ -209,11 +246,15 @@ function messageToGeminiContent(msg: Message): GeminiContent | null {
       } catch {
         // Keep empty args
       }
+      // Gemini 3 rejects the follow-up request unless the thought signature it
+      // sent with the call comes back on the same functionCall part.
+      const thoughtSignature = thoughtSignatureOf(tc);
       parts.push({
         functionCall: {
           name: tc.function.name,
           args,
         },
+        ...(thoughtSignature ? { thoughtSignature } : {}),
       });
     }
   }
@@ -272,7 +313,7 @@ export class GoogleAdapter implements LLMAdapter {
 
   constructor(config: GoogleAdapterConfig) {
     this.config = config;
-    this.model = config.model || "gemini-2.0-flash";
+    this.model = config.model || "gemini-3.8-flash";
   }
 
   private async getClient() {
@@ -303,6 +344,7 @@ export class GoogleAdapter implements LLMAdapter {
 
     // Handle raw messages (for agent loop)
     if (request.rawMessages && request.rawMessages.length > 0) {
+      const toolNames = toolNamesFrom(request.rawMessages);
       // Process raw messages
       for (const msg of request.rawMessages) {
         if (msg.role === "system") {
@@ -310,7 +352,10 @@ export class GoogleAdapter implements LLMAdapter {
           continue;
         }
 
-        const content = messageToGeminiContent(msg as unknown as Message);
+        const content = messageToGeminiContent(
+          msg as unknown as Message,
+          toolNames,
+        );
         if (content) {
           contents.push(content);
         }
@@ -322,13 +367,14 @@ export class GoogleAdapter implements LLMAdapter {
       }
     } else {
       // Format from Message[]
+      const toolNames = toolNamesFrom(request.messages);
       for (const msg of request.messages) {
         if (msg.role === "system") {
           systemInstruction = (systemInstruction || "") + (msg.content || "");
           continue;
         }
 
-        const content = messageToGeminiContent(msg);
+        const content = messageToGeminiContent(msg, toolNames);
         if (content) {
           contents.push(content);
         }
@@ -456,6 +502,8 @@ export class GoogleAdapter implements LLMAdapter {
           if ("functionCall" in part && part.functionCall) {
             const fc = part.functionCall;
             const toolId = generateToolCallId();
+            const thoughtSignature = (part as { thoughtSignature?: string })
+              .thoughtSignature;
 
             // Complete previous tool call if any
             if (currentToolCall) {
@@ -481,6 +529,13 @@ export class GoogleAdapter implements LLMAdapter {
               type: "action:start",
               id: toolId,
               name: fc.name,
+              ...(thoughtSignature
+                ? {
+                    extra_content: {
+                      google: { thought_signature: thoughtSignature },
+                    },
+                  }
+                : {}),
             };
           }
         }
@@ -629,6 +684,7 @@ export class GoogleAdapter implements LLMAdapter {
     // Build contents (same as stream)
     let contents: GeminiContent[] = [];
     let systemInstruction: string | undefined;
+    const toolNames = toolNamesFrom(request.messages);
 
     for (const msg of request.messages) {
       if (msg.role === "system") {
@@ -636,7 +692,7 @@ export class GoogleAdapter implements LLMAdapter {
         continue;
       }
 
-      const content = messageToGeminiContent(msg);
+      const content = messageToGeminiContent(msg, toolNames);
       if (content) {
         contents.push(content);
       }
@@ -717,10 +773,19 @@ export class GoogleAdapter implements LLMAdapter {
           textContent += part.text;
         }
         if ("functionCall" in part && part.functionCall) {
+          const thoughtSignature = (part as { thoughtSignature?: string })
+            .thoughtSignature;
           toolCalls.push({
             id: generateToolCallId(),
             name: part.functionCall.name,
             args: part.functionCall.args || {},
+            ...(thoughtSignature
+              ? {
+                  extra_content: {
+                    google: { thought_signature: thoughtSignature },
+                  },
+                }
+              : {}),
           });
         }
       }

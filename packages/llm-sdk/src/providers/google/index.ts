@@ -1,7 +1,7 @@
 /**
  * Google Provider
  *
- * Modern pattern: google('gemini-2.0-flash') returns a LanguageModel
+ * Modern pattern: google('gemini-3.8-flash') returns a LanguageModel
  * Legacy pattern: createGoogle({ apiKey }) returns an AIProvider
  *
  * Features:
@@ -43,124 +43,47 @@ interface ModelCapabilities {
   outputTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases). */
+export const DEFAULT_GOOGLE_MODEL = "gemini-3.8-flash";
+
+/** 1M-token context, 65,536 output tokens; text, image, video, audio and PDF input (Google model pages, November 2026). */
+const GEMINI_MULTIMODAL: ModelCapabilities = {
+  vision: true,
+  tools: true,
+  audio: true,
+  video: true,
+  pdf: true,
+  maxTokens: 1048576,
+  outputTokens: 65536,
+};
+
+/**
+ * Current Gemini API models (AI Studio models page, November 2026). Gemini 1.x, 2.0 and
+ * the 2.5 / 3.x preview snapshots are shut down; gemini-2.5-flash and gemini-2.5-pro
+ * are deprecated and route to gemini-3.5-flash-lite / gemini-3.8-flash from
+ * 1 December 2026.
+ */
 const GOOGLE_MODELS: Record<string, ModelCapabilities> = {
-  // Gemini 2.0 series (latest)
-  "gemini-2.0-flash": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 8192,
-  },
-  "gemini-2.0-flash-lite": {
-    vision: true,
-    tools: true,
-    audio: false,
-    video: false,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 8192,
-  },
+  // Gemini 4
+  "gemini-4-carbon": GEMINI_MULTIMODAL,
+  "gemini-4-neon": GEMINI_MULTIMODAL,
+  "gemini-4-hydrogen": GEMINI_MULTIMODAL,
+  "gemini-4-argon": GEMINI_MULTIMODAL,
 
-  // Gemini 2.5 series (experimental)
-  "gemini-2.5-pro-preview-05-06": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 65536,
-  },
-  "gemini-2.5-flash-preview-05-20": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 65536,
-  },
+  // Gemini 3.x (stable)
+  "gemini-3.8-flash": GEMINI_MULTIMODAL,
+  "gemini-3.6-flash": GEMINI_MULTIMODAL,
+  "gemini-3.5-flash-lite": GEMINI_MULTIMODAL,
+  "gemini-3.1-flash-lite": GEMINI_MULTIMODAL,
 
-  // Gemini 1.5 series
-  "gemini-1.5-pro": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 2000000,
-    outputTokens: 8192,
-  },
-  "gemini-1.5-pro-latest": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 2000000,
-    outputTokens: 8192,
-  },
-  "gemini-1.5-flash": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 8192,
-  },
-  "gemini-1.5-flash-latest": {
-    vision: true,
-    tools: true,
-    audio: true,
-    video: true,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 8192,
-  },
-  "gemini-1.5-flash-8b": {
-    vision: true,
-    tools: true,
-    audio: false,
-    video: false,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 8192,
-  },
+  // Gemini 3.x (preview)
+  "gemini-3.1-pro-preview": GEMINI_MULTIMODAL,
+  "gemini-3-flash-preview": GEMINI_MULTIMODAL,
 
-  // Gemini 3 series (thinking models)
-  "gemini-3.1-flash-lite-preview": {
-    vision: true,
-    tools: true,
-    audio: false,
-    video: false,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 32768,
-  },
-  "gemini-3.1-flash-preview": {
-    vision: true,
-    tools: true,
-    audio: false,
-    video: false,
-    pdf: true,
-    maxTokens: 1000000,
-    outputTokens: 32768,
-  },
-
-  // Gemini 1.0 series (legacy)
-  "gemini-1.0-pro": {
-    vision: false,
-    tools: true,
-    audio: false,
-    video: false,
-    pdf: false,
-    maxTokens: 30720,
-    outputTokens: 2048,
-  },
+  // Gemini 2.5 (deprecated or served until further notice)
+  "gemini-2.5-flash": GEMINI_MULTIMODAL,
+  "gemini-2.5-pro": GEMINI_MULTIMODAL,
+  "gemini-2.5-flash-lite": GEMINI_MULTIMODAL,
 };
 
 // ============================================
@@ -175,13 +98,13 @@ const GOOGLE_MODELS: Record<string, ModelCapabilities> = {
  * const google = createGoogle({ apiKey: '...' });
  *
  * // Callable - Vercel AI SDK style
- * const model = google('gemini-2.0-flash');
+ * const model = google('gemini-3.8-flash');
  *
  * // Also supports method call (backward compatible)
- * const model2 = google.languageModel('gemini-2.0-flash');
+ * const model2 = google.languageModel('gemini-3.8-flash');
  *
  * // Check capabilities
- * const caps = google.getCapabilities('gemini-2.0-flash');
+ * const caps = google.getCapabilities('gemini-3.8-flash');
  * if (caps.supportsVideo) {
  *   // Show video upload button
  * }
@@ -201,12 +124,12 @@ export function createGoogle(config: GoogleProviderConfig = {}): AIProvider {
 
   // Get capabilities helper
   const getCapabilities = (modelId: string): ProviderCapabilities => {
-    const model = GOOGLE_MODELS[modelId] ?? GOOGLE_MODELS["gemini-2.0-flash"];
+    const model = GOOGLE_MODELS[modelId] ?? GOOGLE_MODELS[DEFAULT_GOOGLE_MODEL];
 
     return {
       supportsVision: model.vision,
       supportsTools: model.tools,
-      supportsThinking: false,
+      supportsThinking: /^gemini-(3|4)/.test(modelId),
       supportsStreaming: true,
       supportsPDF: model.pdf,
       supportsAudio: model.audio,

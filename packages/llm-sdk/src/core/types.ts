@@ -190,6 +190,13 @@ export interface ToolCall {
   name: string;
   /** Parsed arguments */
   args: Record<string, unknown>;
+  /**
+   * Opaque provider state attached to the call, replayed unchanged when the
+   * call is sent back with its result. Gemini's OpenAI-compatible endpoint
+   * returns a `thought_signature` here and rejects the follow-up request
+   * without it.
+   */
+  extra_content?: Record<string, unknown>;
 }
 
 /**

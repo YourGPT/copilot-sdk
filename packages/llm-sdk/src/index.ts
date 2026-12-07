@@ -158,6 +158,14 @@ export {
   createNodeHandler,
 } from "./server";
 
+// Request validation for custom HTTP servers
+export {
+  describeInvalidChatRequest,
+  invalidChatRequestBody,
+  invalidChatRequestResponse,
+  INVALID_REQUEST_CODE,
+} from "./server";
+
 // Streaming utilities
 export {
   createSSEHeaders,

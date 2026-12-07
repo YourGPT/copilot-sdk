@@ -4,11 +4,15 @@ import type { StreamEvent } from "../types";
  * Parse SSE stream data
  */
 export function parseSSELine(line: string): StreamEvent | null {
-  if (!line.startsWith("data: ")) {
+  // Tolerate CRLF framing and the spec's optional space after "data:".
+  if (line.endsWith("\r")) {
+    line = line.slice(0, -1);
+  }
+  if (!line.startsWith("data:")) {
     return null;
   }
 
-  const data = line.slice(6).trim();
+  const data = line.slice(line.startsWith("data: ") ? 6 : 5).trim();
 
   if (data === "[DONE]") {
     return { type: "done" };

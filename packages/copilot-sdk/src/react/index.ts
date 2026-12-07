@@ -140,6 +140,8 @@ export type {
 export {
   AbstractChat,
   AbstractAgentLoop,
+  ChatWithTools,
+  createChatWithTools,
   initialAgentLoopState,
 } from "../chat";
 

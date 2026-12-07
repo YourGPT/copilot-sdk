@@ -29,72 +29,41 @@ interface ModelCapabilities {
   maxTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases). */
+export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
+
+const CLAUDE_1M: ModelCapabilities = {
+  vision: true,
+  tools: true,
+  thinking: true,
+  maxTokens: 1000000,
+};
+const CLAUDE_200K: ModelCapabilities = { ...CLAUDE_1M, maxTokens: 200000 };
+
+/**
+ * Current Claude models (claude.com models overview, November 2026). `maxTokens` is the
+ * context window; every model here supports a 128K output (64K on the 200K models).
+ * Claude 3.x, Claude Sonnet 4 and Claude Opus 4 / 4.1 are retired on the Claude API.
+ */
 const ANTHROPIC_MODELS: Record<string, ModelCapabilities> = {
-  // Claude 4 series (latest)
-  "claude-sonnet-4-20250514": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    maxTokens: 64000,
-  },
-  "claude-opus-4-20250514": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    maxTokens: 32000,
-  },
+  // Current generation
+  "claude-fable-5-2": CLAUDE_1M,
+  "claude-opus-5-5": CLAUDE_1M,
+  "claude-sonnet-5-5": CLAUDE_1M,
+  "claude-haiku-5-5": CLAUDE_1M,
 
-  // Claude 3.5 series
-  "claude-3-5-sonnet-latest": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    maxTokens: 200000,
-  },
-  "claude-3-5-sonnet-20241022": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    maxTokens: 200000,
-  },
-  "claude-3-5-haiku-latest": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    maxTokens: 200000,
-  },
-  "claude-3-5-haiku-20241022": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    maxTokens: 200000,
-  },
-
-  // Claude 3 series
-  "claude-3-opus-latest": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    maxTokens: 200000,
-  },
-  "claude-3-opus-20240229": {
-    vision: true,
-    tools: true,
-    thinking: true,
-    maxTokens: 200000,
-  },
-  "claude-3-sonnet-20240229": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    maxTokens: 200000,
-  },
-  "claude-3-haiku-20240307": {
-    vision: true,
-    tools: true,
-    thinking: false,
-    maxTokens: 200000,
-  },
+  // Still served
+  "claude-fable-5-1": CLAUDE_1M,
+  "claude-fable-5": CLAUDE_1M,
+  "claude-opus-5": CLAUDE_1M,
+  "claude-sonnet-5": CLAUDE_1M,
+  "claude-opus-4-8": CLAUDE_1M,
+  "claude-opus-4-7": CLAUDE_1M,
+  "claude-opus-4-6": CLAUDE_1M,
+  "claude-sonnet-4-6": CLAUDE_1M,
+  "claude-opus-4-5": CLAUDE_200K,
+  "claude-sonnet-4-5": CLAUDE_200K,
+  "claude-haiku-4-5": CLAUDE_200K,
 };
 
 // ============================================
@@ -112,13 +81,13 @@ const ANTHROPIC_MODELS: Record<string, ModelCapabilities> = {
  * });
  *
  * // Callable - Vercel AI SDK style
- * const model = anthropic('claude-sonnet-4-20250514');
+ * const model = anthropic('claude-sonnet-5-5');
  *
  * // Also supports method call (backward compatible)
- * const model2 = anthropic.languageModel('claude-sonnet-4-20250514');
+ * const model2 = anthropic.languageModel('claude-sonnet-5-5');
  *
  * // Check capabilities
- * const caps = anthropic.getCapabilities('claude-sonnet-4-20250514');
+ * const caps = anthropic.getCapabilities('claude-sonnet-5-5');
  * ```
  */
 export function createAnthropic(
@@ -147,7 +116,7 @@ export function createAnthropic(
   // Get capabilities helper
   const getCapabilities = (modelId: string): ProviderCapabilities => {
     const model =
-      ANTHROPIC_MODELS[modelId] ?? ANTHROPIC_MODELS["claude-3-5-sonnet-latest"];
+      ANTHROPIC_MODELS[modelId] ?? ANTHROPIC_MODELS[DEFAULT_ANTHROPIC_MODEL];
 
     return {
       supportsVision: model.vision,

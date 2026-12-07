@@ -22,7 +22,7 @@ export interface XAIAdapterConfig {
 export function createXAIAdapter(config: XAIAdapterConfig) {
   return createOpenAIAdapter({
     apiKey: config.apiKey,
-    model: config.model || "grok-3",
+    model: config.model || "grok-4.3",
     baseUrl: config.baseUrl || XAI_BASE_URL,
     temperature: config.temperature,
     maxTokens: config.maxTokens,

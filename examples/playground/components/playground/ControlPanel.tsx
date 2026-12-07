@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -228,6 +228,7 @@ function OpenRouterModelSelector({
     return OPENROUTER_MODELS;
   }, [liveModels]);
 
+  const listId = useId();
   const isPresetModel = availableModels.some((m) => m.id === selectedModel);
   const useCustom =
     customModel !== "" || (!isPresetModel && selectedModel !== "");
@@ -298,6 +299,7 @@ function OpenRouterModelSelector({
           type="button"
           role="combobox"
           aria-expanded={open}
+          aria-controls={listId}
           aria-label="OpenRouter model"
           className="control press flex h-8 items-center justify-between gap-2 px-2.5 text-left"
         >
@@ -324,7 +326,7 @@ function OpenRouterModelSelector({
             placeholder="Search models…"
             className="h-9 text-[12.5px]"
           />
-          <CommandList className="max-h-[260px]">
+          <CommandList id={listId} className="max-h-[260px]">
             <CommandEmpty>
               {isLoading ? "Loading models…" : "No model found."}
             </CommandEmpty>

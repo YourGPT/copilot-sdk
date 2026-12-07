@@ -12,6 +12,7 @@ export type { OpenAIDecisionProviderOptions } from "./decisions";
 export type { OpenAIProviderOptions } from "./provider";
 
 import { createOpenAIAdapter } from "../../adapters/openai";
+import { isOpenAIReasoningModel } from "../../core/openai-parameters";
 import {
   createCallableProvider,
   type AIProvider,
@@ -31,19 +32,46 @@ interface ModelCapabilities {
   maxTokens: number;
 }
 
+/** Used when a model id is not in the table (new releases, dated snapshots). */
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
+const GPT6_CAPABILITIES: ModelCapabilities = {
+  vision: true,
+  tools: true,
+  audio: false,
+  jsonMode: true,
+  maxTokens: 1050000,
+};
+
+/**
+ * Known OpenAI chat models. Context windows are the documented totals (GPT-6 models:
+ * 1,050,000 tokens, 128K output). Unknown ids fall back to DEFAULT_OPENAI_MODEL's
+ * entry; use the Models API for anything newer than this table.
+ */
 const OPENAI_MODELS: Record<string, ModelCapabilities> = {
-  // GPT-4o series
-  "gpt-4o": {
-    vision: true,
-    tools: true,
-    audio: true,
-    jsonMode: true,
-    maxTokens: 128000,
-  },
+  // GPT-6.2 / 6.1 / 6 (reasoning models)
+  "gpt-6.2-astra": GPT6_CAPABILITIES,
+  "gpt-6.2-sol": GPT6_CAPABILITIES,
+  "gpt-6.1-sol": GPT6_CAPABILITIES,
+  "gpt-6.1-terra": GPT6_CAPABILITIES,
+  "gpt-6-astra": GPT6_CAPABILITIES,
+  "gpt-6-sol": GPT6_CAPABILITIES,
+  "gpt-6-luna": GPT6_CAPABILITIES,
+
+  // GPT-5.2
   "gpt-5.2": {
     vision: true,
     tools: true,
     audio: false,
+    jsonMode: true,
+    maxTokens: 128000,
+  },
+
+  // GPT-4o (deprecated: shuts down 14 January 2027; OpenAI names gpt-6-luna as successor)
+  "gpt-4o": {
+    vision: true,
+    tools: true,
+    audio: true,
     jsonMode: true,
     maxTokens: 128000,
   },
@@ -59,86 +87,6 @@ const OPENAI_MODELS: Record<string, ModelCapabilities> = {
     tools: true,
     audio: false,
     jsonMode: true,
-    maxTokens: 128000,
-  },
-
-  // GPT-4 Turbo series
-  "gpt-4-turbo": {
-    vision: true,
-    tools: true,
-    audio: false,
-    jsonMode: true,
-    maxTokens: 128000,
-  },
-  "gpt-4-turbo-preview": {
-    vision: false,
-    tools: true,
-    audio: false,
-    jsonMode: true,
-    maxTokens: 128000,
-  },
-
-  // GPT-4 series
-  "gpt-4": {
-    vision: false,
-    tools: true,
-    audio: false,
-    jsonMode: false,
-    maxTokens: 8192,
-  },
-  "gpt-4-32k": {
-    vision: false,
-    tools: true,
-    audio: false,
-    jsonMode: false,
-    maxTokens: 32768,
-  },
-
-  // GPT-3.5 series
-  "gpt-3.5-turbo": {
-    vision: false,
-    tools: true,
-    audio: false,
-    jsonMode: true,
-    maxTokens: 16385,
-  },
-  "gpt-3.5-turbo-16k": {
-    vision: false,
-    tools: true,
-    audio: false,
-    jsonMode: true,
-    maxTokens: 16385,
-  },
-
-  // O1 reasoning series
-  o1: {
-    vision: true,
-    tools: false, // O1 doesn't support tools yet
-    audio: false,
-    jsonMode: false,
-    maxTokens: 128000,
-  },
-  "o1-mini": {
-    vision: true,
-    tools: false,
-    audio: false,
-    jsonMode: false,
-    maxTokens: 128000,
-  },
-  "o1-preview": {
-    vision: true,
-    tools: false,
-    audio: false,
-    jsonMode: false,
-    maxTokens: 128000,
-  },
-
-  // O3 reasoning series
-  "o3-mini": {
-    vision: true,
-    tools: false,
-    audio: false,
-    jsonMode: false,
     maxTokens: 128000,
   },
 };
@@ -157,16 +105,16 @@ const OPENAI_MODELS: Record<string, ModelCapabilities> = {
  * const openai = createOpenAI({ apiKey: process.env.OPENAI_API_KEY });
  *
  * // Callable - Vercel AI SDK style
- * const model = openai('gpt-4o');
+ * const model = openai('gpt-6-luna');
  *
  * // Also works with createRuntime (backward compatible)
  * const runtime = createRuntime({
  *   provider: openai,
- *   model: 'gpt-4o',
+ *   model: 'gpt-6-luna',
  * });
  *
  * // Check capabilities
- * const caps = openai.getCapabilities('gpt-4o');
+ * const caps = openai.getCapabilities('gpt-6-luna');
  * ```
  */
 export function createOpenAI(config: OpenAIProviderConfig = {}): AIProvider {
@@ -192,12 +140,12 @@ export function createOpenAI(config: OpenAIProviderConfig = {}): AIProvider {
 
   // Get capabilities helper
   const getCapabilities = (modelId: string): ProviderCapabilities => {
-    const model = OPENAI_MODELS[modelId] ?? OPENAI_MODELS["gpt-4o"];
+    const model = OPENAI_MODELS[modelId] ?? OPENAI_MODELS[DEFAULT_OPENAI_MODEL];
 
     return {
       supportsVision: model.vision,
       supportsTools: model.tools,
-      supportsThinking: false,
+      supportsThinking: isOpenAIReasoningModel(modelId),
       supportsStreaming: true,
       supportsPDF: false,
       supportsAudio: model.audio,
