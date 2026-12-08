@@ -173,7 +173,7 @@ const provider = createOpenAI();
 const adapter = createFallbackChain({
   models: [
     provider.languageModel("gpt-6-luna"),
-    provider.languageModel("gpt-4o"),
+    provider.languageModel("gpt-6-luna"),
   ],
   retries: 2,
   fallbackErrors(error) {
@@ -218,7 +218,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: anthropic("claude-sonnet-4-20250514"),
+    model: anthropic("claude-sonnet-5-5"),
     system: "You are a helpful assistant.",
     messages,
   });
@@ -243,7 +243,7 @@ import { createAnthropic } from "@yourgpt/llm-sdk/anthropic";
 
 const runtime = createRuntime({
   provider: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
-  model: "claude-sonnet-4-20250514",
+  model: "claude-sonnet-5-5",
   systemPrompt: "You are a helpful assistant.",
 });
 
@@ -309,7 +309,7 @@ const tools: ToolDefinition[] = [
 
 const runtime = createRuntime({
   provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-  model: "gpt-4o-mini",
+  model: "gpt-6.1-terra",
   tools,
   agentLoop: {
     enabled: true,

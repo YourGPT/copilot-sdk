@@ -17,7 +17,7 @@ import { createAnthropic } from '@yourgpt/llm-sdk/anthropic';
 const chain = createFallbackChain({
   models: [
     createOpenAI({ apiKey: '...' }).languageModel('gpt-5.4'),
-    createAnthropic({ apiKey: '...' }).languageModel('claude-haiku-4-5'),
+    createAnthropic({ apiKey: '...' }).languageModel('claude-haiku-5-5'),
   ],
 });
 
@@ -51,7 +51,7 @@ const runtime = createRuntime({
   adapter: createFallbackChain({
     models: [
       openai.languageModel('gpt-5.4'),            // tried first
-      anthropic.languageModel('claude-haiku-4-5'), // tried if OpenAI fails
+      anthropic.languageModel('claude-haiku-5-5'), // tried if OpenAI fails
     ],
   }),
   systemPrompt: 'You are a helpful assistant.',
@@ -204,7 +204,7 @@ const runtime = createRuntime({
   adapter: createFallbackChain({
     models: [
       createOpenAI({ apiKey: process.env.OPENAI_API_KEY }).languageModel('gpt-6-luna'),
-      createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }).languageModel('claude-sonnet-4-5'),
+      createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }).languageModel('claude-sonnet-5-5'),
     ],
     retries: 1,
     fallbackErrors: (error: unknown) => {

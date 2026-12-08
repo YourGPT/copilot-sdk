@@ -16,7 +16,7 @@ import { streamText } from "@yourgpt/llm-sdk";
 import { openai } from "@yourgpt/llm-sdk/openai";
 
 const result = await streamText({
-  model: openai("gpt-4o"),
+  model: openai("gpt-6-luna"),
   prompt: "Hello!",
 });
 ```
@@ -32,7 +32,7 @@ Basic text generation shares the same call shape. Check feature-specific support
     ```ts
     import { openai } from '@yourgpt/llm-sdk/openai';
 
-    const model = openai('gpt-4o');
+    const model = openai('gpt-6-luna');
     ```
 
   </Tab>
@@ -40,7 +40,7 @@ Basic text generation shares the same call shape. Check feature-specific support
     ```ts
     import { anthropic } from '@yourgpt/llm-sdk/anthropic';
 
-    const model = anthropic('claude-sonnet-4-20250514');
+    const model = anthropic('claude-sonnet-5-5');
     ```
 
   </Tab>
@@ -48,7 +48,7 @@ Basic text generation shares the same call shape. Check feature-specific support
     ```ts
     import { google } from '@yourgpt/llm-sdk/google';
 
-    const model = google('gemini-2.0-flash');
+    const model = google('gemini-3.8-flash');
     ```
 
   </Tab>
@@ -56,7 +56,7 @@ Basic text generation shares the same call shape. Check feature-specific support
     ```ts
     import { xai } from '@yourgpt/llm-sdk/xai';
 
-    const model = xai('grok-3-fast');
+    const model = xai('grok-4.3');
     ```
 
   </Tab>
@@ -78,7 +78,7 @@ Works with any HTTP framework. Returns standard Web `Response` objects.
       const { messages } = await req.json();
 
       const result = await streamText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         messages,
       });
 
@@ -98,7 +98,7 @@ Works with any HTTP framework. Returns standard Web `Response` objects.
 
     app.post('/api/chat', async (req, res) => {
       const result = await streamText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         messages: req.body.messages,
       });
 
@@ -124,7 +124,7 @@ Works with any HTTP framework. Returns standard Web `Response` objects.
       const { messages } = await c.req.json();
 
       const result = await streamText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         messages,
       });
 
@@ -145,7 +145,7 @@ Works with any HTTP framework. Returns standard Web `Response` objects.
 
     app.post('/api/chat', async (req, reply) => {
       const result = await streamText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         messages: req.body.messages,
       });
 

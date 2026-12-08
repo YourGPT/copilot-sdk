@@ -17,7 +17,7 @@ import { streamText } from '@yourgpt/llm-sdk';
 import { openai } from '@yourgpt/llm-sdk/openai';
 
 const result = await streamText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'Tell me a story.',
 });
 
@@ -40,7 +40,7 @@ return result.toDataStreamResponse();
 ```ts
 const result = await streamText({
   // Required: Language model to use
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
 
   // Content (at least one required)
   prompt: 'Hello',              // Simple prompt
@@ -108,7 +108,7 @@ result.toDataStreamResponse()   // SSE with structured events
       const { messages } = await req.json();
 
       const result = await streamText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         system: 'You are helpful.',
         messages,
       });
@@ -129,7 +129,7 @@ result.toDataStreamResponse()   // SSE with structured events
       const { messages } = JSON.parse(body);
 
       const result = await streamText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         system: 'You are helpful.',
         messages,
       });
@@ -212,7 +212,7 @@ import { streamText, tool } from '@yourgpt/llm-sdk';
 import { z } from 'zod';
 
 const result = await streamText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'What is the weather in Tokyo?',
   tools: {
     getWeather: tool({
@@ -301,7 +301,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: openai('gpt-4o'),
+    model: openai('gpt-6-luna'),
     messages,
     signal: req.signal, // Pass abort signal
   });

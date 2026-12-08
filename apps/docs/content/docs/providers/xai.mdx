@@ -44,7 +44,7 @@ import { generateText } from '@yourgpt/llm-sdk';
 import { xai } from '@yourgpt/llm-sdk/xai';
 
 const result = await generateText({
-  model: xai('grok-3-fast'),
+  model: xai('grok-4.3'),
   prompt: 'What are the latest trends in AI?',
 });
 
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: xai('grok-3-fast'),
+    model: xai('grok-4.3'),
     system: 'You are a helpful assistant.',
     messages,
   });
@@ -74,122 +74,31 @@ export async function POST(req: Request) {
 
 ## Available Models
 
-```ts
-// Grok 4.1 Fast (Latest)
-xai('grok-4-1-fast-reasoning')      // Best reasoning, 2M context
-xai('grok-4-1-fast-non-reasoning')  // Fastest, 2M context
-
-// Grok 4 Fast
-xai('grok-4-fast-reasoning')        // Fast reasoning, 2M context
-xai('grok-4-fast-non-reasoning')    // Fastest, 2M context
-
-// Grok 4
-xai('grok-4')                       // Flagship model, 256K context
-
-// Grok 3 (Stable)
-xai('grok-3-beta')                  // Enterprise flagship, 131K context
-xai('grok-3-fast')             // Fast and stable, 131K context
-xai('grok-3-mini-beta')             // Smaller model, 32K context
-
-// Grok Code
-xai('grok-code-fast-1')             // Optimized for coding, 256K context
-```
-
----
-
-## Configuration Options
+Current xAI models (November 2026). Grok 2, Grok 3, Grok 4, the Grok 4 Fast and
+4.1 Fast variants and `grok-code-fast-1` were retired on 15 May 2026; xAI redirects
+requests for them to `grok-4.3` and bills at its rate, so update any pinned ids.
 
 ```ts
-import { xai } from '@yourgpt/llm-sdk/xai';
+// Grok 4.7 (flagship), 4.6 and 4.5 — 500K context
+xai('grok-4.7')                     // Most capable
+xai('grok-4.6')
+xai('grok-4.5')
 
-// Custom API key
-const model = xai('grok-3-fast', {
-  apiKey: 'xai-custom-key',
-});
-
-// With generation options
-const result = await generateText({
-  model: xai('grok-3-fast'),
-  prompt: 'Hello',
-  temperature: 0.7,
-  maxTokens: 4096,
-});
+// Grok 4.3 and 4.20 — 1M context, lowest price
+xai('grok-4.3')                     // SDK default
+xai('grok-4.20-0309-reasoning')
+xai('grok-4.20-0309-non-reasoning')
+xai('grok-4.20-multi-agent-0309')
 ```
-
----
-
-## Tool Calling
-
-xAI supports tool calling with all Grok models:
-
-```ts
-import { generateText, tool } from '@yourgpt/llm-sdk';
-import { xai } from '@yourgpt/llm-sdk/xai';
-import { z } from 'zod';
-
-const result = await generateText({
-  model: xai('grok-3-fast'),
-  prompt: 'What is the weather in San Francisco?',
-  tools: {
-    getWeather: tool({
-      description: 'Get weather for a city',
-      parameters: z.object({
-        city: z.string(),
-      }),
-      execute: async ({ city }) => {
-        return { temperature: 65, condition: 'foggy' };
-      },
-    }),
-  },
-  maxSteps: 5,
-});
-```
-
----
-
-## Speed Comparison
-
-xAI Grok offers ultra-fast inference:
-
-| Provider | Tokens/second |
-|----------|---------------|
-| xAI Grok | ~400+ |
-| OpenAI | ~50-80 |
-| Anthropic | ~50-80 |
-
-<Callout type="info">
-Grok's speed makes it ideal for real-time applications, chatbots, and agentic use cases.
-</Callout>
-
----
-
-## With Copilot UI
-
-Use with the Copilot React components:
-
-```tsx title="app/providers.tsx"
-'use client';
-
-import { CopilotProvider } from '@yourgpt/copilot-sdk/react';
-
-export function Providers({ children }: { children: React.ReactNode }) {
-  return (
-    <CopilotProvider runtimeUrl="/api/chat">
-      {children}
-    </CopilotProvider>
-  );
-}
-```
-
----
 
 ## Pricing
 
+Per 1M tokens for prompts under 200K tokens (longer prompts cost double):
+
 | Model | Input | Output |
 |-------|-------|--------|
-| grok-4-1-fast | $0.20/1M tokens | $0.50/1M tokens |
-| grok-3-fast | $0.10/1M tokens | $0.30/1M tokens |
-| grok-3-mini-beta | $0.05/1M tokens | $0.15/1M tokens |
+| grok-4.7 / grok-4.6 / grok-4.5 | $2.00 | $6.00 |
+| grok-4.3 / grok-4.20 | $1.25 | $2.50 |
 
 *Check [x.ai/api](https://x.ai/api) for current rates.*
 

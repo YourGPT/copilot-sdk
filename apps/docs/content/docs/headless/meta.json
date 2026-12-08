@@ -1,5 +1,5 @@
 {
   "title": "Headless",
-  "icon": "Code",
+  "icon": "Code2",
   "pages": ["index", "use-copilot-event", "use-message-meta"]
 }

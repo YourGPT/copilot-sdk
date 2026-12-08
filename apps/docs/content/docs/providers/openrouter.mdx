@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: openrouter('anthropic/claude-3.5-sonnet'),
+    model: openrouter('anthropic/claude-sonnet-5.5'),
     system: 'You are a helpful assistant.',
     messages,
   });
@@ -73,7 +73,7 @@ openrouter('openai/gpt-4o-mini')
 openrouter('openai/o3-mini')
 
 // Anthropic
-openrouter('anthropic/claude-3.5-sonnet')
+openrouter('anthropic/claude-sonnet-5.5')
 openrouter('anthropic/claude-3.5-haiku')
 openrouter('anthropic/claude-3-opus')
 
@@ -107,7 +107,7 @@ Browse the full list at [openrouter.ai/models](https://openrouter.ai/models).
 import { openrouter } from '@yourgpt/llm-sdk/openrouter';
 
 // With site attribution (improves model availability)
-const model = openrouter('anthropic/claude-3.5-sonnet', {
+const model = openrouter('anthropic/claude-sonnet-5.5', {
   apiKey: 'sk-or-...',
   siteUrl: 'https://myapp.com',
   appName: 'My App',
@@ -198,7 +198,7 @@ See [package availability](/docs/llm-sdk/beta-upgrade) before upgrading.
 import { generateText, streamText } from "@yourgpt/llm-sdk";
 import { openrouter } from "@yourgpt/llm-sdk/openrouter";
 
-const model = openrouter("anthropic/claude-sonnet-4.5", {
+const model = openrouter("anthropic/claude-sonnet-5.5", {
   reasoning: { maxTokens: 1024 },
 });
 const result = await generateText({

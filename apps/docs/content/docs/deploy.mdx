@@ -33,7 +33,7 @@ Deploy to Vercel with Next.js. Supports both Serverless and Edge runtimes.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -54,7 +54,7 @@ Deploy to Vercel with Next.js. Supports both Serverless and Edge runtimes.
 
     const rt = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -113,7 +113,7 @@ Deploy to Cloudflare's edge network with Workers. Runs in 300+ locations worldwi
       async fetch(request: Request, env: Env): Promise<Response> {
         const runtime = createRuntime({
           provider: createOpenAI({ apiKey: env.OPENAI_API_KEY }),
-          model: 'gpt-4o',
+          model: 'gpt-6-luna',
           systemPrompt: 'You are a helpful assistant.',
         });
 
@@ -135,7 +135,7 @@ Deploy to Cloudflare's edge network with Workers. Runs in 300+ locations worldwi
       async fetch(request: Request, env: Env): Promise<Response> {
         const runtime = createRuntime({
           provider: createOpenAI({ apiKey: env.OPENAI_API_KEY }),
-          model: 'gpt-4o',
+          model: 'gpt-6-luna',
           systemPrompt: 'You are a helpful assistant.',
         });
 
@@ -191,7 +191,7 @@ Deploy to Deno's global edge network with zero configuration.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: Deno.env.get('OPENAI_API_KEY') }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -205,7 +205,7 @@ Deploy to Deno's global edge network with zero configuration.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: Deno.env.get('OPENAI_API_KEY') }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -249,7 +249,7 @@ Deploy to AWS Lambda using SST, Serverless Framework, or AWS CDK.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: Resource.OpenAIApiKey.value }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -291,7 +291,7 @@ Deploy to AWS Lambda using SST, Serverless Framework, or AWS CDK.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -340,7 +340,7 @@ import { streamHandle } from 'hono/aws-lambda';
 
 const runtime = createRuntime({
   provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-  model: 'gpt-4o',
+  model: 'gpt-6-luna',
 });
 
 export const handler = streamHandle(createHonoApp(runtime));
@@ -374,7 +374,7 @@ Deploy to any Node.js hosting (Railway, Render, Fly.io, DigitalOcean, etc.).
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -398,7 +398,7 @@ Deploy to any Node.js hosting (Railway, Render, Fly.io, DigitalOcean, etc.).
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -423,7 +423,7 @@ Deploy to any Node.js hosting (Railway, Render, Fly.io, DigitalOcean, etc.).
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -490,7 +490,7 @@ Self-host your Copilot backend with Docker.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -510,7 +510,7 @@ Self-host your Copilot backend with Docker.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -586,7 +586,7 @@ import { createOpenAI } from '@yourgpt/llm-sdk/openai';
 
 const runtime = createRuntime({
   provider: createOpenAI({ apiKey: Bun.env.OPENAI_API_KEY }),
-  model: 'gpt-4o',
+  model: 'gpt-6-luna',
   systemPrompt: 'You are a helpful assistant.',
 });
 

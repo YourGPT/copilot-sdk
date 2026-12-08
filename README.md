@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: openai("gpt-4o"),
+    model: openai("gpt-6-luna"),
     system: "You are a helpful assistant.",
     messages,
   });
@@ -83,16 +83,16 @@ import { google } from "@yourgpt/llm-sdk/google";
 import { xai } from "@yourgpt/llm-sdk/xai";
 
 // OpenAI
-await streamText({ model: openai("gpt-4o"), messages });
+await streamText({ model: openai("gpt-6-luna"), messages });
 
 // Anthropic
-await streamText({ model: anthropic("claude-sonnet-4-20250514"), messages });
+await streamText({ model: anthropic("claude-sonnet-5-5"), messages });
 
 // Google Gemini (uses OpenAI-compatible API)
-await streamText({ model: google("gemini-2.0-flash"), messages });
+await streamText({ model: google("gemini-3.8-flash"), messages });
 
 // xAI Grok (uses OpenAI-compatible API)
-await streamText({ model: xai("grok-3-fast"), messages });
+await streamText({ model: xai("grok-4.3"), messages });
 ```
 
 ### SDK Requirements
@@ -112,7 +112,7 @@ import { openai } from "@yourgpt/llm-sdk/openai";
 import { z } from "zod";
 
 const result = await streamText({
-  model: openai("gpt-4o"),
+  model: openai("gpt-6-luna"),
   messages,
   tools: {
     getWeather: tool({

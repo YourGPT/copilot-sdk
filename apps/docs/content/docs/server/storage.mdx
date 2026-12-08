@@ -16,7 +16,7 @@ import { createYourGPT } from '@yourgpt/llm-sdk/yourgpt';
 
 const runtime = createRuntime({
   provider: anthropic,
-  model: 'claude-haiku-4-5',
+  model: 'claude-haiku-5-5',
   storage: createYourGPT({ apiKey, widgetUid }),
 });
 
@@ -118,7 +118,7 @@ const myStorage: StorageAdapter = {
 
 const runtime = createRuntime({
   provider: anthropic,
-  model: 'claude-haiku-4-5',
+  model: 'claude-haiku-5-5',
   storage: myStorage,
 });
 ```
@@ -265,7 +265,7 @@ See [Attachments](/docs/chat/attachments) for more on file attachments.
 
     const runtime = createRuntime({
       provider: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
-      model: 'claude-haiku-4-5',
+      model: 'claude-haiku-5-5',
       storage: yourgpt,
     });
 
@@ -319,7 +319,7 @@ See [Attachments](/docs/chat/attachments) for more on file attachments.
 
     const runtime = createRuntime({
       provider: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
-      model: 'claude-haiku-4-5',
+      model: 'claude-haiku-5-5',
       storage,
     });
 
