@@ -44,7 +44,7 @@ import { generateText } from '@yourgpt/llm-sdk';
 import { google } from '@yourgpt/llm-sdk/google';
 
 const result = await generateText({
-  model: google('gemini-2.0-flash'),
+  model: google('gemini-3.8-flash'),
   prompt: 'Explain machine learning.',
 });
 
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: google('gemini-2.0-flash'),
+    model: google('gemini-3.8-flash'),
     system: 'You are a helpful assistant.',
     messages,
   });
@@ -74,141 +74,34 @@ export async function POST(req: Request) {
 
 ## Available Models
 
-```ts
-// Gemini 2.5 (Experimental - Latest)
-google('gemini-2.5-pro-preview-05-06')    // Most capable, 1M context
-google('gemini-2.5-flash-preview-05-20')  // Fast and powerful
-
-// Gemini 2.0
-google('gemini-2.0-flash')        // Fast and capable
-google('gemini-2.0-flash-lite')   // Most efficient
-google('gemini-2.0-flash-exp')    // Experimental
-
-// Gemini 1.5
-google('gemini-1.5-pro')          // Best quality, 2M context
-google('gemini-1.5-flash')        // Fast and cheap
-google('gemini-1.5-flash-8b')     // Lightweight
-```
-
----
-
-## Configuration Options
+Current Gemini API models (November 2026). Gemini 1.x and 2.0 are shut down, and
+`gemini-2.5-flash` / `gemini-2.5-pro` are deprecated: from 1 December 2026 Google
+routes them to `gemini-3.5-flash-lite` / `gemini-3.8-flash`.
 
 ```ts
-import { google } from '@yourgpt/llm-sdk/google';
+// Gemini 4 — 1M context
+google('gemini-4-carbon')         // Strongest reasoning
+google('gemini-4-neon')
+google('gemini-4-hydrogen')       // Everyday coding and agentic work
+google('gemini-4-argon')          // Efficient reasoning
 
-// Custom API key
-const model = google('gemini-2.0-flash', {
-  apiKey: 'custom-api-key',
-});
+// Gemini 3.x (stable)
+google('gemini-3.8-flash')        // SDK default
+google('gemini-3.6-flash')
+google('gemini-3.5-flash-lite')   // Most efficient
+google('gemini-3.1-flash-lite')
 
-// With generation options
-const result = await generateText({
-  model: google('gemini-2.0-flash'),
-  prompt: 'Hello',
-  temperature: 0.7,        // 0-1
-  maxTokens: 8192,         // Max response length
-});
+// Gemini 3.x (preview)
+google('gemini-3.1-pro-preview')
+google('gemini-3-flash-preview')
 ```
-
----
-
-## Tool Calling
-
-```ts
-import { generateText, tool } from '@yourgpt/llm-sdk';
-import { google } from '@yourgpt/llm-sdk/google';
-import { z } from 'zod';
-
-const result = await generateText({
-  model: google('gemini-2.0-flash'),
-  prompt: 'Search our knowledge base for AI topics',
-  tools: {
-    searchKnowledge: tool({
-      description: 'Search internal knowledge base',
-      parameters: z.object({
-        query: z.string(),
-        category: z.string().optional(),
-      }),
-      execute: async ({ query, category }) => {
-        return await searchKnowledge(query, category);
-      },
-    }),
-  },
-  maxSteps: 5,
-});
-```
-
----
-
-## Massive Context Window
-
-Gemini supports 1M+ token context:
-
-```ts
-const result = await generateText({
-  model: google('gemini-1.5-pro'),
-  system: `Here is the entire codebase:
-
-  ${entireCodebase}  // Can be 500K+ tokens!
-
-  Help users understand and modify this code.`,
-  prompt: userQuestion,
-});
-```
-
----
-
-## Multimodal (Images, Video, Audio)
-
-Gemini excels at multimodal understanding:
-
-```ts
-const result = await generateText({
-  model: google('gemini-2.0-flash'),
-  messages: [
-    {
-      role: 'user',
-      content: [
-        { type: 'text', text: "What's in this image?" },
-        { type: 'image', image: imageBase64 },
-      ],
-    },
-  ],
-});
-```
-
----
-
-## With Copilot UI
-
-Use with the Copilot React components:
-
-```tsx title="app/providers.tsx"
-'use client';
-
-import { CopilotProvider } from '@yourgpt/copilot-sdk/react';
-
-export function Providers({ children }: { children: React.ReactNode }) {
-  return (
-    <CopilotProvider runtimeUrl="/api/chat">
-      {children}
-    </CopilotProvider>
-  );
-}
-```
-
----
 
 ## Pricing
 
-| Model | Input | Output |
-|-------|-------|--------|
-| gemini-2.0-flash | Free tier available | See pricing |
-| gemini-1.5-pro | $1.25/1M tokens | $5/1M tokens |
-| gemini-1.5-flash | $0.075/1M tokens | $0.30/1M tokens |
+Google publishes per-model rates and a free tier; they change often, so check the
+pricing page before relying on a number here.
 
-*Very competitive pricing. Check [Google AI pricing](https://ai.google.dev/pricing) for current rates.*
+*Check [Google AI pricing](https://ai.google.dev/pricing) for current rates.*
 
 ---
 

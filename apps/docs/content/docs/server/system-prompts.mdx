@@ -13,7 +13,7 @@ import { createAnthropic } from "@yourgpt/llm-sdk/anthropic";
 
 const runtime = createRuntime({
   provider: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
-  model: "claude-sonnet-4-5",
+  model: "claude-sonnet-5-5",
   systemPrompt: "Classify the email. Do not answer it.",
 });
 
@@ -71,7 +71,7 @@ import { generateText } from "@yourgpt/llm-sdk";
 import { anthropic } from "@yourgpt/llm-sdk/anthropic";
 
 await generateText({
-  model: anthropic("claude-sonnet-4-5"),
+  model: anthropic("claude-sonnet-5-5"),
   system: "Classify the email. Do not answer it.",
   messages: [{ role: "user", content: "Please correct my invoice." }],
 });

@@ -213,7 +213,7 @@ interface MessageHistoryConfig {
 
 ## Server: `/api/compact` Endpoint
 
-The `compactSession` utility powers the compaction endpoint. It calls Claude (defaults to `claude-haiku-4-5`) to produce a structured summary.
+The `compactSession` utility powers the compaction endpoint. It calls Claude (defaults to `claude-haiku-5-5`) to produce a structured summary.
 
 ```typescript
 // app/api/compact/route.ts
@@ -226,7 +226,7 @@ export async function POST(req: Request) {
     messages,
     existingSummary,  // For rolling summaries on subsequent compactions
     workingMemory,    // User-pinned facts (addToWorkingMemory)
-    model: "claude-haiku-4-5",
+    model: "claude-haiku-5-5",
     maxSummaryTokens: 1024,
     apiKey: process.env.ANTHROPIC_API_KEY,
   });

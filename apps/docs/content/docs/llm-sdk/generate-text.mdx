@@ -17,7 +17,7 @@ import { generateText } from '@yourgpt/llm-sdk';
 import { openai } from '@yourgpt/llm-sdk/openai';
 
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'Write a haiku about coding.',
 });
 
@@ -31,7 +31,7 @@ console.log(result.text);
 ```ts
 const result = await generateText({
   // Required: Language model to use
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
 
   // Content (at least one required)
   prompt: 'Hello',              // Simple prompt
@@ -94,7 +94,7 @@ result.providerMetadata // Provider-specific response state
       const { prompt } = await req.json();
 
       const result = await generateText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         system: 'You are a helpful assistant.',
         prompt,
       });
@@ -117,7 +117,7 @@ result.providerMetadata // Provider-specific response state
       const { prompt } = JSON.parse(body);
 
       const result = await generateText({
-        model: openai('gpt-4o'),
+        model: openai('gpt-6-luna'),
         system: 'You are a helpful assistant.',
         prompt,
       });
@@ -150,7 +150,7 @@ import { openai } from '@yourgpt/llm-sdk/openai';
 import { z } from 'zod';
 
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'What is 25 * 48?',
   tools: {
     calculate: tool({
@@ -184,7 +184,7 @@ Set `maxSteps` to allow multiple tool calls in sequence:
 
 ```ts
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'Research the weather in Tokyo, Paris, and London, then tell me which is warmest.',
   tools: {
     getWeather: tool({

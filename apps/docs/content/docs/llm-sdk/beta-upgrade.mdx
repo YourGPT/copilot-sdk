@@ -5,38 +5,41 @@ description: Package availability, upgrade guidance, system prompts, and safe re
 
 ## Package availability
 
-Registry status checked on **17 October 2026**:
+Registry status checked on **25 November 2026**:
 
-| Package                | Published `beta` | Published `latest` |
-| ---------------------- | ---------------- | ------------------ |
-| `@yourgpt/llm-sdk`     | `2.6.0-beta.3`   | `2.5.1-beta.1`     |
-| `@yourgpt/copilot-sdk` | `2.5.1-beta.3`   | `2.5.0`            |
+| Package                | Published `latest` | Published `beta` |
+| ---------------------- | ------------------ | ---------------- |
+| `@yourgpt/llm-sdk`     | `2.6.1`            | `2.6.1-beta.0`   |
+| `@yourgpt/copilot-sdk` | `2.6.1`            | `2.6.1-beta.1`   |
 
-Use an explicit version when adopting the verified compatibility hotfix:
+The stable `2.6.1` packages were published on 23 November 2026 and carry the
+full 2.6 feature set, including native Decisions, realtime voice, image
+generation and editing, and the modern OpenRouter reasoning controls that the
+17 October beta notes listed as pending. Install them with:
 
 ```bash
-npm install @yourgpt/llm-sdk@2.6.0-beta.3 @yourgpt/copilot-sdk@2.5.1-beta.3
+npm install @yourgpt/llm-sdk@2.6.1 @yourgpt/copilot-sdk@2.6.1
 ```
 
-Keep the provider peer packages required by your application installed. This
-command does not install the unreleased features below. Recheck dist-tags before
-a later upgrade; an unqualified install follows `latest`, not `beta`.
+Keep the provider peer packages required by your application installed. An
+unqualified install follows `latest`; use `@beta` only for pre-release work.
 
-| Capability                                                                   | Availability                                        |
-| ---------------------------------------------------------------------------- | --------------------------------------------------- |
-| Reasoning parameters and configurable compatibility fallback                 | Included in the published beta                      |
-| OpenAI Responses and conversation replay                                     | Included in the published beta                      |
-| Images returned by tools; TTS and recorded-file STT                          | Included in the published beta                      |
-| Structured tool content, Anthropic system content and response privacy fixes | LLM SDK `2.6.0-beta.3`                              |
-| Native Decisions                                                             | Available on `main`; not in the published versions above |
-| Realtime voice; image generation and editing                                 | Available on `main`; not in the published versions above |
-| Modern OpenRouter reasoning controls                                        | Available on `main`; not in the published versions above |
-| Playground Feature Lab                                                       | Runs workspace source; see the Feature Lab guide    |
+| Capability                                                                   | Availability                   |
+| ---------------------------------------------------------------------------- | ------------------------------ |
+| Reasoning parameters and configurable compatibility fallback                 | `2.6.1`                        |
+| OpenAI Responses and conversation replay                                     | `2.6.1`                        |
+| Images returned by tools; TTS and recorded-file STT                          | `2.6.1`                        |
+| Structured tool content, Anthropic system content and response privacy fixes | `2.6.1`                        |
+| Native Decisions                                                             | `2.6.1`                        |
+| Realtime voice; image generation and editing                                 | `2.6.1`                        |
+| Modern OpenRouter reasoning controls                                         | `2.6.1`                        |
+| Tool-call deduplication and OpenAI-compatible finish-reason handling         | `2.6.1`                        |
+| Current provider model tables, Claude 5.5 request rules, HTTP body validation | On `main`; see [changes since 2.6.1](/docs/release-2-6#changes-since-261) |
+| Playground Feature Lab                                                       | Runs workspace source; see the Feature Lab guide |
 
-The workspace packages are versioned `2.6.0`, but that version has not been
-published to npm as of the check above. The documentation and playground deploy
-from `main` separately from npm. See the [2.6.0 upgrade guide](/docs/release-2-6)
-for the combined feature set and compatibility changes.
+The documentation and playground deploy from `main` separately from npm. See
+the [2.6 upgrade guide](/docs/release-2-6) for the combined feature set and
+compatibility changes.
 
 ## Compatibility fixes in 2.6.0-beta.3
 
@@ -72,7 +75,7 @@ import { createAnthropic } from "@yourgpt/llm-sdk/anthropic";
 
 const runtime = createRuntime({
   provider: createAnthropic(),
-  model: "claude-sonnet-4-5",
+  model: "claude-sonnet-5-5",
 });
 const systemPrompt = "Classify the email. Do not answer it. Return SYSTEM_OK.";
 const emailContext = "Please help me with a duplicate charge.";

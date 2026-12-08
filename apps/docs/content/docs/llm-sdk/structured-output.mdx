@@ -17,7 +17,7 @@ import { generateText } from "@yourgpt/llm-sdk";
 import { openai } from "@yourgpt/llm-sdk/openai";
 
 const result = await generateText({
-  model: openai("gpt-4o"),
+  model: openai("gpt-6-luna"),
   prompt: "List the top 3 fastest land animals.",
   responseFormat: {
     type: "json_schema",
@@ -165,14 +165,14 @@ ignore it.
 ```
 
 This is a warning, not an error — the request still goes through. Switch
-to a supported model (e.g. `claude-3-5-sonnet-latest`) or open an issue if
+to a supported model (e.g. `claude-sonnet-5-5`) or open an issue if
 you need fallback behavior.
 
 ---
 
 ## Reasoning models — token semantics
 
-For OpenAI reasoning models (`o1`, `o3`, `o4`, `gpt-5.x`):
+For OpenAI reasoning models (GPT-6 and GPT-5.x, and the former o-series):
 
 - `maxTokens` is internally translated to `max_completion_tokens`
 - `temperature` is silently dropped (these models reject it)
@@ -182,7 +182,7 @@ For OpenAI reasoning models (`o1`, `o3`, `o4`, `gpt-5.x`):
 
 ```ts
 const result = await generateText({
-  model: openai('o3-mini'),
+  model: openai('gpt-6-luna'),
   prompt: 'Solve: ...',
   maxTokens: 4000,           // → max_completion_tokens internally
   temperature: 0.7,          // → silently dropped
@@ -204,8 +204,8 @@ import { createAnthropic } from '@yourgpt/llm-sdk/anthropic';
 
 const chain = createFallbackChain({
   models: [
-    openai.languageModel('gpt-4o'),
-    anthropic.languageModel('claude-3-5-sonnet-latest'),
+    openai.languageModel('gpt-6-luna'),
+    anthropic.languageModel('claude-sonnet-5-5'),
   ],
   strategy: 'priority',
 });

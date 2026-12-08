@@ -73,7 +73,7 @@ import { createOpenAI } from '@yourgpt/llm-sdk/openai';
 
 const runtime = createRuntime({
   provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-  model: 'gpt-4o',
+  model: 'gpt-6-luna',
   // Agentic loop settings
   agentLoop: {
     maxIterations: 20,  // Maximum tool call cycles (default: 20)

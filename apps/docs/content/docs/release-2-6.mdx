@@ -1,6 +1,7 @@
 ---
 title: 2.6.0 upgrade guide
 description: Features, package availability, and compatibility changes in the 2.6.0 source
+icon: RefreshCw
 ---
 
 This guide covers the combined SDK features and compatibility fixes in the `2.6.0`
@@ -11,15 +12,15 @@ installation; merging source and deploying the website do not publish packages.
 
 ## Installation
 
-After the stable versions are published:
+The stable `2.6.1` packages are on npm `latest` (published 23 November 2026):
 
 ```bash
-npm install @yourgpt/llm-sdk@2.6.0 @yourgpt/copilot-sdk@2.6.0
+npm install @yourgpt/llm-sdk@2.6.1 @yourgpt/copilot-sdk@2.6.1
 ```
 
 Use matching stable versions when validating the upgrade. The `beta` tag is a separate release channel for subsequent work. Provider clients such as `openai` and `@anthropic-ai/sdk` remain optional dependencies for the corresponding chat adapters.
 
-Until stable publication, use the verified versions `@yourgpt/llm-sdk@2.6.0-beta.3` and `@yourgpt/copilot-sdk@2.5.1-beta.3`.
+`2.6.1` adds, on top of the `2.6.0` feature set below, tool-call deduplication for client tools (a call listed twice is executed once), tolerant assembly of streamed tool calls from OpenAI-compatible endpoints (Gemini, Ollama), and a consistent `tool-calls` finish reason when such an endpoint ends a tool turn with `stop`.
 
 ## Features in 2.6.0 source
 
@@ -58,6 +59,23 @@ OpenAI is the built-in TTS/STT provider. Live media checks covered inline images
 
 Prompt delivery checks do not establish strict JSON output or application guardrail
 accuracy. Evaluate your application's schemas and failure policy with representative inputs.
+
+## Changes since 2.6.1
+
+These changes will ship in the next patch release.
+
+- **Current provider models.** The provider model tables and defaults were refreshed for November 2026. OpenAI defaults to `gpt-6-luna` and lists the GPT-6.2 / 6.1 / 6 models (1,050,000-token context). Anthropic defaults to `claude-opus-5-5` and lists Claude 5.5, Fable 5.2 and the still-served 4.5+ models. Google defaults to `gemini-3.8-flash` and lists Gemini 4 and 3.x; the former `gemini-2.0-flash` default was shut down by Google. xAI defaults to `grok-4.3` and lists Grok 4.7 / 4.6 / 4.5 / 4.3 / 4.20; Grok 2, 3 and 4 were retired on 15 May 2026 and requests for them are silently redirected to `grok-4.3`. Unknown ids fall back to the default entry instead of a retired one.
+- **Claude 5.5 request rules.** `claude-fable-*` and `claude-mythos-*` ids follow the 5.x rules. A forced `tool_choice` (`any` or a named tool) becomes `auto` with a warning on Opus 5.5, Sonnet 5.5 and Fable, which reject it. `thinking: { type: "disabled" }` becomes `between_tools` on Sonnet 5.5 and adaptive thinking on Opus 5.5 / Fable; lower the effort instead. `display: "updates"` is accepted. Models older than the 4.6 generation receive the basic `web_search_20250305` tool.
+- **Gemini tool loops.** Both the modern `google()` provider and the native `createGoogleAdapter()` keep Gemini's per-call `thought_signature` (`ToolCall.extra_content`) and replay it with the tool result; before this, the second request of every tool loop on Gemini 3 / 4 was rejected with a 400. The native adapter also names each `functionResponse` after the tool call it answers. All Gemini 3 / 4 entries report text, image, video, audio and PDF input.
+- **Empty assistant turns.** The Copilot client no longer sends its streaming placeholder (`role: "assistant", content: ""`) in the first request, and the OpenAI-format message formatter drops such turns for every OpenAI-compatible provider. Gemini rejected them with a 400, so the first message of a Google chat failed.
+- **HTTP request validation.** `runtime.handleRequest`, the Hono app and the Express handlers return `400` with `code: "INVALID_REQUEST"` for a body that is not JSON, lacks a `messages` array, contains a message without a known role or with `content` that is neither a string nor an array, or passes `tools` that are not an array. `null` is accepted wherever a field may be absent, and the 400 carries the same CORS header as the runtime's JSON responses. Previously these bodies reached the provider. See [deployment](/docs/server/deployment).
+- **Clear, stop and regenerate.**
+  - Clearing messages, resetting or disposing the agent loop while a tool is running or waiting for approval no longer leaves the chat stuck: running tools receive the abort signal, pending approvals are settled with the reason, and the chat returns to ready.
+  - Clearing the chat abandons the turn in progress: nothing is written into the cleared chat, no tools run, `onFinish` does not fire, no second request is sent, and a failure of that turn does not show an error.
+  - `regenerate()` starts a new turn, so its tool calls run even after `stop()`.
+  - SSE parsing tolerates CRLF line endings and `data:` without a space.
+- **Exports.** `ChatWithTools` and `createChatWithTools` are exported from `@yourgpt/copilot-sdk/react`; `describeInvalidChatRequest`, `invalidChatRequestBody` and `invalidChatRequestResponse` from `@yourgpt/llm-sdk`.
+- **Playground.** Default models updated to `gpt-6.1-terra`, `claude-haiku-5-5`, `gemini-3.8-flash`, `grok-4.3` and `anthropic/claude-sonnet-5.5`. The key panel reports Google and xAI server keys, and the chat route accepts `GOOGLE_API_KEY`. Lint errors fixed.
 
 ## Trying the features
 

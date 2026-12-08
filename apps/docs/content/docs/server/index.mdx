@@ -81,7 +81,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
     ```
@@ -93,7 +93,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
-      model: 'claude-sonnet-4-20250514',
+      model: 'claude-sonnet-5-5',
       systemPrompt: 'You are a helpful assistant.',
     });
     ```
@@ -105,7 +105,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createGoogle({ apiKey: process.env.GOOGLE_API_KEY }),
-      model: 'gemini-2.0-flash',
+      model: 'gemini-3.8-flash',
       systemPrompt: 'You are a helpful assistant.',
     });
     ```
@@ -117,7 +117,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createXAI({ apiKey: process.env.XAI_API_KEY }),
-      model: 'grok-3-fast',
+      model: 'grok-4.3',
       systemPrompt: 'You are a helpful assistant.',
     });
     ```
@@ -136,7 +136,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -163,7 +163,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -193,7 +193,7 @@ OPENAI_API_KEY=sk-...
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -280,7 +280,7 @@ The `generate()` method returns a `GenerateResult` with both raw access and a `t
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -307,7 +307,7 @@ The `generate()` method returns a `GenerateResult` with both raw access and a `t
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -329,7 +329,7 @@ The `generate()` method returns a `GenerateResult` with both raw access and a `t
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -441,7 +441,7 @@ For a separate backend server:
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
       tools: [
         {
@@ -548,7 +548,7 @@ For a separate backend server:
     ```ts
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
       agentLoop: {
         maxIterations: 20,  // Max tool call cycles
@@ -564,7 +564,7 @@ For a separate backend server:
     | Option | Type | Description |
     |--------|------|-------------|
     | `provider` | `AIProvider` | Provider instance |
-    | `model` | `string` | Model ID (e.g., `'gpt-4o'`) |
+    | `model` | `string` | Model ID (e.g., `'gpt-6-luna'`) |
     | `systemPrompt` | `string` | Default system prompt |
     | `agentLoop.maxIterations` | `number` | Max tool cycles (default: 20) |
     | `tools` | `ToolDefinition[]` | Server-side tools |
@@ -624,14 +624,14 @@ import { openai } from '@yourgpt/llm-sdk/openai';
 
 // Streaming
 const stream = await streamText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   messages,
 });
 return stream.toDataStreamResponse();
 
 // Non-streaming
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   messages,
 });
 return Response.json({ text: result.text });

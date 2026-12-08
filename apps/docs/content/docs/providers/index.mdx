@@ -93,23 +93,23 @@ import { streamText } from '@yourgpt/llm-sdk';
 
 // OpenAI
 import { openai } from '@yourgpt/llm-sdk/openai';
-const model = openai('gpt-4o');
+const model = openai('gpt-6-luna');
 
 // Anthropic
 import { anthropic } from '@yourgpt/llm-sdk/anthropic';
-const model = anthropic('claude-3-5-sonnet-20241022');
+const model = anthropic('claude-sonnet-5-5');
 
 // Google
 import { google } from '@yourgpt/llm-sdk/google';
-const model = google('gemini-2.0-flash');
+const model = google('gemini-3.8-flash');
 
 // xAI (Grok)
 import { xai } from '@yourgpt/llm-sdk/xai';
-const model = xai('grok-3-fast');
+const model = xai('grok-4.3');
 
 // OpenRouter (500+ models)
 import { openrouter } from '@yourgpt/llm-sdk/openrouter';
-const model = openrouter('anthropic/claude-3.5-sonnet');
+const model = openrouter('anthropic/claude-sonnet-5.5');
 
 // Fireworks (fast open-source)
 import { fireworks } from '@yourgpt/llm-sdk/fireworks';
@@ -137,11 +137,11 @@ Your tools, UI, and all frontend code remain unchanged. The SDK normalizes respo
 
 | Provider | Import | SDK Required | Example |
 |----------|--------|--------------|---------|
-| OpenAI | `@yourgpt/llm-sdk/openai` | `openai` | `openai('gpt-4o')` |
-| Anthropic | `@yourgpt/llm-sdk/anthropic` | `@anthropic-ai/sdk` | `anthropic('claude-3-5-sonnet-20241022')` |
-| Google | `@yourgpt/llm-sdk/google` | `openai` | `google('gemini-2.0-flash')` |
-| xAI | `@yourgpt/llm-sdk/xai` | `openai` | `xai('grok-3-fast')` |
-| OpenRouter | `@yourgpt/llm-sdk/openrouter` | `openai` | `openrouter('anthropic/claude-3.5-sonnet')` |
+| OpenAI | `@yourgpt/llm-sdk/openai` | `openai` | `openai('gpt-6-luna')` |
+| Anthropic | `@yourgpt/llm-sdk/anthropic` | `@anthropic-ai/sdk` | `anthropic('claude-sonnet-5-5')` |
+| Google | `@yourgpt/llm-sdk/google` | `openai` | `google('gemini-3.8-flash')` |
+| xAI | `@yourgpt/llm-sdk/xai` | `openai` | `xai('grok-4.3')` |
+| OpenRouter | `@yourgpt/llm-sdk/openrouter` | `openai` | `openrouter('anthropic/claude-sonnet-5.5')` |
 | Fireworks | `@yourgpt/llm-sdk/fireworks` | `openai` | `fireworks('accounts/fireworks/models/llama-v3p1-70b-instruct')` |
 | Ollama | `@yourgpt/llm-sdk/ollama` | None | `ollama('llama3.1')` |
 
@@ -188,7 +188,7 @@ const runtime = createRuntime({
   adapter: createFallbackChain({
     models: [
       openai.languageModel('gpt-5.4'),
-      anthropic.languageModel('claude-haiku-4-5'),
+      anthropic.languageModel('claude-haiku-5-5'),
     ],
     strategy: 'round-robin',
     retries: 2,

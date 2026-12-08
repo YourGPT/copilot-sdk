@@ -33,7 +33,7 @@ const weatherTool = tool({
 });
 
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'What is the weather in Tokyo?',
   tools: { getWeather: weatherTool },
 });
@@ -124,7 +124,7 @@ Pass multiple tools to let the AI choose:
 
 ```ts
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'Book a flight from NYC to Tokyo for next Monday',
   tools: {
     searchFlights: tool({
@@ -194,7 +194,7 @@ For complex tasks requiring multiple tool calls:
 
 ```ts
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'Research the weather in 5 major cities and summarize',
   tools: {
     getWeather: tool({
@@ -219,7 +219,7 @@ const result = await generateText({
 
 ```ts
 const result = await generateText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'What is 25 * 48?',
   tools: { calculate: calculateTool },
 });
@@ -248,7 +248,7 @@ Tools work with `streamText()` too:
 
 ```ts
 const result = await streamText({
-  model: openai('gpt-4o'),
+  model: openai('gpt-6-luna'),
   prompt: 'What is the weather?',
   tools: { getWeather: weatherTool },
   maxSteps: 5,

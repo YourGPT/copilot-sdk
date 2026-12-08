@@ -41,7 +41,7 @@ import { generateText } from "@yourgpt/llm-sdk";
 import { anthropic } from "@yourgpt/llm-sdk/anthropic";
 
 const result = await generateText({
-  model: anthropic("claude-sonnet-4-5"),
+  model: anthropic("claude-sonnet-5-5"),
   prompt: "Explain the theory of relativity.",
 });
 
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   const { messages } = await req.json();
 
   const result = await streamText({
-    model: anthropic("claude-sonnet-4-5"),
+    model: anthropic("claude-sonnet-5-5"),
     system: "You are a helpful assistant.",
     messages,
   });
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
 
 ## Model selection
 
-The examples use `claude-sonnet-4-5`, which was used for the Anthropic prompt-delivery checks. Select a model available to your account from [Anthropic's model catalog](https://platform.claude.com/docs/en/models/overview). Context limits, pricing, and supported features depend on the model; these examples are not a current model ranking.
+The examples use `claude-sonnet-5-5`, which was used for the Anthropic prompt-delivery checks. Select a model available to your account from [Anthropic's model catalog](https://platform.claude.com/docs/en/models/overview). Context limits, pricing, and supported features depend on the model; these examples are not a current model ranking.
 
 ---
 
@@ -86,13 +86,13 @@ for live checks covering both SDK interfaces.
 import { anthropic } from "@yourgpt/llm-sdk/anthropic";
 
 // Custom API key
-const model = anthropic("claude-sonnet-4-5", {
+const model = anthropic("claude-sonnet-5-5", {
   apiKey: "sk-ant-custom-key",
 });
 
 // With generation options
 const result = await generateText({
-  model: anthropic("claude-sonnet-4-5"),
+  model: anthropic("claude-sonnet-5-5"),
   prompt: "Hello",
   temperature: 0.7, // 0-1
   maxTokens: 4096, // Max response length
@@ -129,6 +129,17 @@ including streamed signatures, without copying raw usage or request diagnostics.
 
 ---
 
+## Claude 5.5 and Fable request rules
+
+The SDK adjusts requests to what the current models accept, and warns when it does:
+
+- `claude-fable-*` and `claude-mythos-*` ids follow the Claude 5.x rules (adaptive thinking, no sampling parameters, native structured output).
+- A forced `tool_choice` (`any` or a named tool) is sent as `auto` with a warning on Claude Opus 5.5, Sonnet 5.5 and Fable, which reject it with a 400. Name the tool in the prompt instead, or use structured output.
+- `thinking: { type: "disabled" }` is sent as `between_tools` on Sonnet 5.5 and omitted (adaptive thinking stays on) on Opus 5.5 and Fable. Lower the effort instead of turning thinking off. Haiku 5.5 and older generations still accept `disabled`.
+- `thinking: { type: "adaptive", display: "updates" }` is accepted for between-tool progress notes.
+- `temperature` is omitted with a warning on every 5.x model and on Opus 4.7+.
+- Web search uses `web_search_20260209` from the 4.6 generation on and the basic `web_search_20250305` tool for older models such as Haiku 4.5.
+
 ## Tool Calling
 
 Claude has robust tool support:
@@ -139,7 +150,7 @@ import { anthropic } from "@yourgpt/llm-sdk/anthropic";
 import { z } from "zod";
 
 const result = await generateText({
-  model: anthropic("claude-sonnet-4-5"),
+  model: anthropic("claude-sonnet-5-5"),
   prompt: "Analyze this document for key insights",
   tools: {
     analyzeDocument: tool({
@@ -172,7 +183,7 @@ Check the selected model's context limit before sending long documents:
 
 ```ts
 const result = await generateText({
-  model: anthropic("claude-sonnet-4-5"),
+  model: anthropic("claude-sonnet-5-5"),
   system: `You are a support agent. Here is our full documentation:
 
   ${fullDocumentation}
@@ -190,7 +201,7 @@ Claude models support image analysis:
 
 ```ts
 const result = await generateText({
-  model: anthropic("claude-sonnet-4-5"),
+  model: anthropic("claude-sonnet-5-5"),
   messages: [
     {
       role: "user",
@@ -237,7 +248,7 @@ import { createAnthropic } from "@yourgpt/llm-sdk/anthropic";
 
 const runtime = createRuntime({
   provider: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
-  model: "claude-sonnet-4-5",
+  model: "claude-sonnet-5-5",
 });
 const result = await runtime.chat({
   systemPrompt: "Classify the user message. Reply with SUPPORT or OTHER only.",

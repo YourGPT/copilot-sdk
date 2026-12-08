@@ -26,7 +26,7 @@ Deploy to Vercel with Next.js. Supports both Serverless and Edge runtimes.
 
     const runtime = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -47,7 +47,7 @@ Deploy to Vercel with Next.js. Supports both Serverless and Edge runtimes.
 
     const rt = createRuntime({
       provider: createOpenAI({ apiKey: process.env.OPENAI_API_KEY }),
-      model: 'gpt-4o',
+      model: 'gpt-6-luna',
       systemPrompt: 'You are a helpful assistant.',
     });
 
@@ -110,7 +110,7 @@ Deploy to Cloudflare's edge network. Runs in 300+ locations worldwide.
       async fetch(request: Request, env: Env): Promise<Response> {
         const runtime = createRuntime({
           provider: createOpenAI({ apiKey: env.OPENAI_API_KEY }),
-          model: 'gpt-4o',
+          model: 'gpt-6-luna',
           systemPrompt: 'You are a helpful assistant.',
         });
 
@@ -132,7 +132,7 @@ Deploy to Cloudflare's edge network. Runs in 300+ locations worldwide.
       async fetch(request: Request, env: Env): Promise<Response> {
         const runtime = createRuntime({
           provider: createOpenAI({ apiKey: env.OPENAI_API_KEY }),
-          model: 'gpt-4o',
+          model: 'gpt-6-luna',
           systemPrompt: 'You are a helpful assistant.',
         });
 
@@ -281,3 +281,35 @@ If your frontend and backend are on different domains:
 - [Server Setup](/docs/server) — Full runtime configuration and response methods
 - [Tools](/docs/tools) — Add function calling to your Copilot
 - [Providers](/docs/providers) — Configure different LLM providers
+
+## Request validation
+
+`runtime.handleRequest`, the Hono app's `/chat/loop` route and the Express handlers
+check the shape of every chat request before calling a provider. A body that is not
+JSON, has no `messages` array, contains a message without a known `role` or with
+`content` that is neither a string nor an array, or passes `tools` that are not an
+array returns `400`. `null` counts as absent for every optional field, so threads
+restored from stores that save missing fields as `null` keep working. The response
+carries `Access-Control-Allow-Origin: *`, like the runtime's JSON responses:
+
+```json
+{
+  "success": false,
+  "error": "messages must be an array of { role, content } objects.",
+  "message": "messages must be an array of { role, content } objects.",
+  "code": "INVALID_REQUEST"
+}
+```
+
+Programmatic callers of `runtime.chat()` / `runtime.stream()` are typed and are not
+re-checked. Custom servers can reuse the same check:
+
+```ts
+import {
+  describeInvalidChatRequest,
+  invalidChatRequestResponse,
+} from "@yourgpt/llm-sdk";
+
+const problem = describeInvalidChatRequest(body);
+if (problem) return invalidChatRequestResponse(problem);
+```
