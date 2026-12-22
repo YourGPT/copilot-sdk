@@ -272,10 +272,6 @@ function parsePersistenceConfig(
 
       case "server":
         return {
-          adapter: createServerAdapter({
-            endpoint: persistence.endpoint,
-            headers: persistence.headers,
-          }),
           saveDebounce: persistence.saveDebounce,
           autoRestoreLastThread: persistence.autoRestoreLastThread ?? true,
           onThreadChange,
@@ -317,25 +313,36 @@ function CopilotChatBase(
     ...chatProps
   } = props;
 
-  // Create custom adapter once for localStorageKey (stable reference to avoid render loops)
+  // Create the adapter once: a new one means a new thread manager, which loads
+  // every thread again.
   const localStorageKey =
     typeof persistence === "object" &&
     "type" in persistence &&
     persistence.type === "local"
       ? persistence.localStorageKey
       : undefined;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const customAdapter = useMemo(
-    () =>
-      localStorageKey
-        ? createLocalStorageAdapter({ storageKey: localStorageKey })
-        : undefined,
-    [localStorageKey],
-  );
+  const server =
+    typeof persistence === "object" &&
+    "type" in persistence &&
+    persistence.type === "server"
+      ? persistence
+      : undefined;
+  const serverKey = server && JSON.stringify([server.endpoint, server.headers]);
+  const customAdapter = useMemo(() => {
+    if (localStorageKey)
+      return createLocalStorageAdapter({ storageKey: localStorageKey });
+    if (server)
+      return createServerAdapter({
+        endpoint: server.endpoint,
+        headers: server.headers,
+      });
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localStorageKey, serverKey]);
 
   // Parse persistence config
   const persistenceConfig = parsePersistenceConfig(persistence, onThreadChange);
-  // Inject memoized adapter if localStorageKey was provided
+  // Inject the memoized adapter
   if (persistenceConfig && customAdapter) {
     persistenceConfig.adapter = customAdapter;
   }

@@ -308,20 +308,19 @@ export function useThreadManager(
     manager.getIsLoadingServerSnapshot, // SSR - always false
   );
 
-  // Cleanup on unmount (only for custom adapters, NOT internal singleton)
+  // Cleanup on unmount, or when another manager takes over (only for custom
+  // adapters, NOT internal singleton). `config` is not a dependency: callers pass
+  // a new object on every render, and disposing drops the subscriptions above.
+  const ownsManager =
+    !!config?.adapter &&
+    manager !== defaultManager &&
+    manager !== internalManager;
   useEffect(() => {
+    if (!ownsManager) return;
     return () => {
-      // Don't dispose default or internal singleton managers
-      // They should persist across component mounts
-      if (
-        config?.adapter &&
-        manager !== defaultManager &&
-        manager !== internalManager
-      ) {
-        manager.dispose();
-      }
+      manager.dispose();
     };
-  }, [manager, config]);
+  }, [manager, ownsManager]);
 
   // Save pending changes before page unload
   useEffect(() => {

@@ -232,11 +232,23 @@ export function useInternalThreadManager(
     setMessages,
     status,
     isLoading,
+    pendingApprovals,
     getAllMessages,
     switchBranch,
     threadId: sdkThreadId,
     setActiveThread,
   } = useCopilot();
+
+  // Once the server has given out a session, a thread's id is its session id.
+  const hasSessionsRef = useRef(false);
+  if (sdkThreadId) hasSessionsRef.current = true;
+
+  // A turn with tools can take minutes, and can wait for the user. It is saved at
+  // every step, not only at its end: leaving the page would lose all of it.
+  const isAnswering = status === "streaming" || status === "submitted";
+  const isBetweenSteps =
+    pendingApprovals.length > 0 ||
+    (status === "submitted" && messages[messages.length - 1]?.role === "tool");
 
   // ── Auto-restore on mount ──────────────────────────────────────────────
 
@@ -296,13 +308,22 @@ export function useInternalThreadManager(
     if (!enabled) return;
     if (state.phase !== "idle") return;
     if (isLoadingRef.current) return;
-    if (status === "streaming" || status === "submitted") return;
+    // Before the end of the turn only under the server's id: it can still come.
+    if (isAnswering && !(isBetweenSteps && sdkThreadId)) return;
     if (messages.length === 0) return;
     if (currentThreadId) return; // Already have a thread
 
     // First message response just completed
     dispatch({ type: "FIRST_RESPONSE_COMPLETE" });
-  }, [enabled, state.phase, status, messages.length, currentThreadId]);
+  }, [
+    enabled,
+    state.phase,
+    isAnswering,
+    isBetweenSteps,
+    sdkThreadId,
+    messages.length,
+    currentThreadId,
+  ]);
 
   // ── Phase: awaiting_server_id → creating ───────────────────────────────
 
@@ -346,7 +367,7 @@ export function useInternalThreadManager(
     if (!enabled) return;
     if (state.phase !== "active") return;
     if (isLoadingRef.current) return;
-    if (status === "streaming" || status === "submitted") return;
+    if (isAnswering && !isBetweenSteps) return;
     if (messages.length === 0) return;
 
     const snapshot = getMessageSnapshot(messages);
@@ -369,7 +390,8 @@ export function useInternalThreadManager(
     state.lastSnapshot,
     state.threadId,
     messages,
-    status,
+    isAnswering,
+    isBetweenSteps,
     currentThreadId,
     updateCurrentThread,
     getAllMessages,
@@ -383,6 +405,8 @@ export function useInternalThreadManager(
       isLoadingRef.current = true;
 
       const thread = await switchThread(threadId);
+      // Without this the next message would go to the session of the chat just left.
+      if (hasSessionsRef.current) setActiveThread(threadId);
       if (thread?.messages) {
         const uiMessages = thread.messages.map(coreToUI);
         const snapshot = getMessageSnapshot(uiMessages);
@@ -400,7 +424,7 @@ export function useInternalThreadManager(
         isLoadingRef.current = false;
       });
     },
-    [switchThread, setMessages, switchBranch, onThreadChange],
+    [switchThread, setMessages, switchBranch, onThreadChange, setActiveThread],
   );
 
   // ── New thread ─────────────────────────────────────────────────────────
@@ -421,7 +445,7 @@ export function useInternalThreadManager(
 
   // ── Return ─────────────────────────────────────────────────────────────
 
-  const isBusy = isLoading || status === "streaming" || status === "submitted";
+  const isBusy = isLoading || isAnswering;
 
   return {
     threadManager,

@@ -719,6 +719,9 @@ export class ChatWithTools {
    * Dispose and cleanup
    */
   dispose(): void {
+    // A tool that is running, or waiting for an approval, settles after this. Its
+    // result belongs to a chat nobody sees: it must not send another request.
+    this.toolRun++;
     this.chat.dispose();
     this.agentLoop.dispose();
   }
