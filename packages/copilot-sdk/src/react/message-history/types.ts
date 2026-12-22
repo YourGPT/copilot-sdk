@@ -75,6 +75,11 @@ export interface CompactedToolResult {
 export interface SessionCompactionState {
   /** The current rolling summary (null = no compaction yet) */
   rollingSummary: string | null;
+  /**
+   * Id of the last message the summary stands for. The summary is used only in
+   * a chat that has this message, and everything after it is sent verbatim.
+   */
+  summarizedThrough?: string | null;
   /** Timestamp of last compaction (null = never compacted) */
   lastCompactionAt: number | null;
   /** How many times compaction has run this session */
