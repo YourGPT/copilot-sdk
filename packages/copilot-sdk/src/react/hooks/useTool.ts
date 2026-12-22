@@ -12,21 +12,9 @@ import type {
   ToolResultConfig,
 } from "../../core";
 import { zodToJsonSchema } from "../../core";
+import { isZodSchema } from "../../core/utils/zod-to-json-schema";
 import { useCopilot } from "../provider/CopilotProvider";
 import { stableSignature, withLatestFunctions } from "../utils/tool-signature";
-
-/**
- * Check if value is a Zod schema
- */
-function isZodSchema(value: unknown): boolean {
-  if (value === null || typeof value !== "object") return false;
-  const obj = value as Record<string, unknown>;
-  return (
-    ("_def" in obj && typeof obj._def === "object") ||
-    ("_zod" in obj && typeof obj._zod === "object") ||
-    "~standard" in obj
-  );
-}
 
 // Zod schemas are immutable, so each schema object converts once. A schema
 // written inline is a new object every render and converts every render.

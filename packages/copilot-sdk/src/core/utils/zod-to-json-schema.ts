@@ -21,7 +21,7 @@ import type {
 /**
  * Check if value is a Zod schema (works with Zod 3 and 4)
  */
-function isZodSchema(value: unknown): boolean {
+export function isZodSchema(value: unknown): boolean {
   if (value === null || typeof value !== "object") return false;
   const obj = value as Record<string, unknown>;
 
@@ -30,8 +30,16 @@ function isZodSchema(value: unknown): boolean {
   return (
     ("_def" in obj && typeof obj._def === "object") ||
     ("_zod" in obj && typeof obj._zod === "object") ||
-    "~standard" in obj
+    ("~standard" in obj && !isPlainData(obj))
   );
+}
+
+/**
+ * z.toJSONSchema() of Zod 4 marks the JSON Schema it returns with ~standard too.
+ * Unlike a schema object, that is data only: nothing in it can be called.
+ */
+function isPlainData(obj: Record<string, unknown>): boolean {
+  return Object.values(obj).every((value) => typeof value !== "function");
 }
 
 /**
