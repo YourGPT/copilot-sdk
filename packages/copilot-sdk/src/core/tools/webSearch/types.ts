@@ -22,6 +22,7 @@
  * - "brave" - Privacy-focused search
  * - "searxng" - Self-hosted metasearch
  * - "exa" - Semantic AI search
+ * - "keenable" - Web search API; works keyless or with an API key
  */
 export type WebSearchProvider =
   | "openai"
@@ -31,7 +32,8 @@ export type WebSearchProvider =
   | "serper"
   | "brave"
   | "searxng"
-  | "exa";
+  | "exa"
+  | "keenable";
 
 // ============================================
 // Configuration Types
@@ -263,6 +265,19 @@ export interface ExaApiResponse {
     text?: string;
     highlights?: string[];
     highlightScores?: number[];
+  }[];
+}
+
+/**
+ * Keenable API response structure
+ */
+export interface KeenableApiResponse {
+  results: {
+    title: string;
+    url: string;
+    snippet?: string;
+    published_at?: string;
+    acquired_at?: string;
   }[];
 }
 

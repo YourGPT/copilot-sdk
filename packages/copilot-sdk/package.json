@@ -49,6 +49,11 @@
       "import": "./dist/tools/exa/index.js",
       "require": "./dist/tools/exa/index.cjs"
     },
+    "./tools/keenable": {
+      "types": "./dist/tools/keenable/index.d.ts",
+      "import": "./dist/tools/keenable/index.js",
+      "require": "./dist/tools/keenable/index.cjs"
+    },
     "./tools/serper": {
       "types": "./dist/tools/serper/index.d.ts",
       "import": "./dist/tools/serper/index.js",

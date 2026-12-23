@@ -19,6 +19,7 @@ export default defineConfig({
     "tools/web-search/index": "src/tools/web-search/index.ts",
     "tools/tavily/index": "src/tools/tavily/index.ts",
     "tools/exa/index": "src/tools/exa/index.ts",
+    "tools/keenable/index": "src/tools/keenable/index.ts",
     "tools/serper/index": "src/tools/serper/index.ts",
     "tools/brave/index": "src/tools/brave/index.ts",
     "tools/searxng/index": "src/tools/searxng/index.ts",
