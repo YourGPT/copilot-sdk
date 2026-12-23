@@ -1,6 +1,35 @@
 "use client";
 
 /**
+ * The messages of a chat with the compaction marker added at the end, swapped for
+ * another one, or taken out (`null`). Messages form a tree: a marker without a
+ * parent would start a new branch and hide the chat, and the messages after it
+ * have to follow when it changes. Branches that are not on screen are kept.
+ */
+function withMarker(
+  chat: { messages: UIMessage[]; getAllMessages(): UIMessage[] },
+  marker: UIMessage | null,
+): UIMessage[] {
+  const shown = chat.messages;
+  const shownIds = new Set(shown.map((m) => m.id));
+  // The last child of a fork is the one on screen, so what is shown goes last.
+  const all = [
+    ...chat.getAllMessages().filter((m) => !shownIds.has(m.id)),
+    ...shown,
+  ];
+  const old = all.find((m) => m.id === COMPACTING_MARKER_ID);
+  if (!old) {
+    const last = shown[shown.length - 1];
+    return marker ? [...all, { ...marker, parentId: last?.id ?? null }] : all;
+  }
+  const parentId = marker ? marker.id : old.parentId;
+  return all.flatMap((m) => {
+    if (m === old) return marker ? [{ ...marker, parentId: old.parentId }] : [];
+    return m.parentId === old.id ? [{ ...m, parentId }] : [m];
+  });
+}
+
+/**
  * CopilotProvider - React context provider for Copilot SDK
  *
  * This provider uses ChatWithTools for coordinated chat + tool execution.
@@ -60,6 +89,15 @@ import {
 } from "../message-history/context";
 import { useMessageHistory } from "../message-history/useMessageHistory";
 import type { MessageHistoryConfig } from "../message-history/types";
+import {
+  toDisplayMessage,
+  toLLMMessages,
+} from "../message-history/message-utils";
+import {
+  applySelectivePrune,
+  selectHistory,
+} from "../message-history/strategies";
+import { estimateMessagesTokens } from "../message-history/token-counter";
 import { SkillProvider } from "../skill/SkillProvider";
 import type { SkillDefinition } from "../../skill-system/types";
 
@@ -93,27 +131,23 @@ function MessageHistoryBridge({
     typeof ReactChatWithTools
   > | null>;
 }) {
-  const { compactionState, tokenUsage } = useMessageHistory();
+  const { compactionState, isCompacting } = useMessageHistory();
   const ctx = useMessageHistoryContext();
 
-  // Track whether we've already added the loading marker for the current compaction cycle
-  const loaderAddedRef = useRef(false);
   const prevCompactionCountRef = useRef(compactionState.compactionCount);
 
-  // When threshold is first crossed → add loading indicator
+  // While older messages are summarized → show a loading indicator
   useEffect(() => {
-    if (!tokenUsage.isApproaching) {
-      loaderAddedRef.current = false;
-      return;
-    }
-    if (loaderAddedRef.current) return;
     const chat = chatRef.current;
     if (!chat) return;
-    const alreadyAdded = chat.messages.some(
-      (m) => m.id === COMPACTING_MARKER_ID,
-    );
-    if (alreadyAdded) return;
-    loaderAddedRef.current = true;
+    const shown = chat.messages.some((m) => m.id === COMPACTING_MARKER_ID);
+    if (isCompacting === shown) return;
+    if (!isCompacting) {
+      // Still there: the summary failed, or another chat was opened meanwhile.
+      if (compactionState.compactionCount <= prevCompactionCountRef.current)
+        chat.setMessages(withMarker(chat, null));
+      return;
+    }
     const loading: UIMessage = {
       id: COMPACTING_MARKER_ID,
       role: "system",
@@ -121,41 +155,25 @@ function MessageHistoryBridge({
       createdAt: new Date(),
       metadata: { type: "compaction-marker", compacting: true },
     };
-    chat.setMessages([...chat.messages, loading]);
+    chat.setMessages(withMarker(chat, loading));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenUsage.isApproaching]);
+  }, [isCompacting]);
 
   // When compaction count increases → replace loader with permanent marker
   useEffect(() => {
     if (compactionState.compactionCount <= prevCompactionCountRef.current)
       return;
     prevCompactionCountRef.current = compactionState.compactionCount;
-    loaderAddedRef.current = false;
     const chat = chatRef.current;
     if (!chat) return;
-    const hasLoader = chat.messages.some((m) => m.id === COMPACTING_MARKER_ID);
-    const base = hasLoader
-      ? chat.messages.map((m) =>
-          m.id === COMPACTING_MARKER_ID
-            ? {
-                ...m,
-                id: `compaction-marker-${compactionState.compactionCount}`,
-                content: `Conversation compacted — context window refreshed`,
-                metadata: { type: "compaction-marker", compacting: false },
-              }
-            : m,
-        )
-      : [
-          ...chat.messages,
-          {
-            id: `compaction-marker-${compactionState.compactionCount}`,
-            role: "system" as const,
-            content: `Conversation compacted — context window refreshed`,
-            createdAt: new Date(),
-            metadata: { type: "compaction-marker", compacting: false },
-          },
-        ];
-    chat.setMessages(base);
+    const done: UIMessage = {
+      id: `compaction-marker-${Date.now()}`,
+      role: "system",
+      content: `Conversation compacted — context window refreshed`,
+      createdAt: new Date(),
+      metadata: { type: "compaction-marker", compacting: false },
+    };
+    chat.setMessages(withMarker(chat, done));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compactionState.compactionCount]);
 
@@ -170,7 +188,12 @@ function MessageHistoryBridge({
     const chat = chatRef.current;
     if (!chat) return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (chat as any).setRequestMessageTransform((allMessages: UIMessage[]) => {
+    (chat as any).setRequestMessageTransform((shownMessages: UIMessage[]) => {
+      // Markers are for the screen only. One can sit between a tool call and its
+      // result, where providers accept nothing else.
+      const allMessages = shownMessages.filter(
+        (m) => m.metadata?.type !== "compaction-marker",
+      );
       if (allMessages.length === 0) return allMessages;
 
       // Find the last user message — everything from here is the "current turn"
@@ -195,7 +218,7 @@ function MessageHistoryBridge({
 
       const cfg = configRef.current;
 
-      // Apply summary-buffer windowing to history, keeping UIMessage format.
+      // Replace what a summary stands for, keeping UIMessage format.
       //
       // WHY NOT buildSummaryBufferContext here:
       // buildSummaryBufferContext returns LLMMessage[] (snake_case: tool_calls,
@@ -205,10 +228,31 @@ function MessageHistoryBridge({
       // The optimizer must own the UIMessage → RequestMessage conversion.
       const cs = compactionStateRef.current;
       const recentBuffer = cfg.recentBuffer ?? 10;
-
-      // Identify compaction marker messages (UI-only, already represented by rollingSummary)
-      const isCompactionMsg = (m: UIMessage) =>
-        m.metadata?.["type"] === "compaction-marker";
+      let conversation = historyMessages.filter((m) => m.role !== "system");
+      if (cfg.strategy === "selective-prune") {
+        const pruned = applySelectivePrune(
+          conversation.map(toDisplayMessage),
+          recentBuffer,
+        );
+        conversation = conversation.map((m, i) =>
+          m.role === "tool" && pruned[i].content !== m.content
+            ? { ...m, content: pruned[i].content ?? "", modelOutput: undefined }
+            : m,
+        );
+      }
+      const { summary, messages: openMessages } = selectHistory(
+        conversation,
+        cs,
+        {
+          recentBuffer,
+          tokenBudget:
+            (cfg.maxContextTokens ?? 128000) -
+            (cfg.reserveForResponse ?? 4096) -
+            estimateMessagesTokens(
+              toLLMMessages(currentTurn.map(toDisplayMessage)),
+            ),
+        },
+      );
 
       const windowedHistory: UIMessage[] = [];
 
@@ -223,27 +267,21 @@ function MessageHistoryBridge({
       }
 
       // 2. Rolling summary replaces older history
-      if (cs.rollingSummary) {
+      if (summary) {
         windowedHistory.push({
           id: "rolling-summary",
           role: "system",
-          content: `[Previous conversation summary]\n${cs.rollingSummary}`,
+          content: `[Previous conversation summary]\n${summary}`,
           createdAt: new Date(),
         } as UIMessage);
       }
 
-      // 3. Non-compaction system messages (e.g. injected context)
-      const systemMsgs = historyMessages.filter(
-        (m) => m.role === "system" && !isCompactionMsg(m),
-      );
+      // 3. System messages (e.g. injected context)
+      const systemMsgs = historyMessages.filter((m) => m.role === "system");
       windowedHistory.push(...systemMsgs);
 
-      // 4. Recent conversation messages (windowed to recentBuffer)
-      const conversationMsgs = historyMessages.filter(
-        (m) => m.role !== "system",
-      );
-      const recentStart = Math.max(0, conversationMsgs.length - recentBuffer);
-      windowedHistory.push(...conversationMsgs.slice(recentStart));
+      // 4. The conversation since then
+      windowedHistory.push(...openMessages);
 
       return [...windowedHistory, ...currentTurn];
     });

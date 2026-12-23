@@ -119,6 +119,19 @@ export function findSafeWindowStart(
   return desiredStart;
 }
 
+/**
+ * Moves a cut back to the message that made the tool calls, so that it does not
+ * fall between an assistant message and its results.
+ */
+export function beforeToolResults(
+  messages: Pick<UIMessage, "role">[],
+  cut: number,
+): number {
+  let start = cut;
+  while (start > 0 && messages[start]?.role === "tool") start--;
+  return start;
+}
+
 // ── Type guards ───────────────────────────────────────────────────
 
 export function isCompactionMarker(

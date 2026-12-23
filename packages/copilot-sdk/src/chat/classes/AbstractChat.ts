@@ -1078,13 +1078,17 @@ export class AbstractChat<T extends UIMessage = UIMessage> {
     this.lastContextUsage = optimized.contextUsage;
     this.callbacks.onContextUsageChange?.(optimized.contextUsage);
 
+    // Profiles and deferred tools are left to the server, which gets their fields
+    // below. It never hears of `available`, so those are held back here.
+    const tools = this.config.tools?.filter((tool) => tool.available !== false);
+
     return {
       messages: optimized.messages,
       threadId: this.config.threadId,
       systemPrompt,
       llm: this.config.llm,
-      tools: this.config.tools?.length
-        ? this.config.tools.map((tool) => ({
+      tools: tools?.length
+        ? tools.map((tool) => ({
             name: tool.name,
             description: tool.description,
             category: tool.category,

@@ -7,7 +7,11 @@
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { useCopilot } from "../provider/CopilotProvider";
-import { toDisplayMessage, toLLMMessages } from "./message-utils";
+import {
+  isCompactionMarker,
+  toDisplayMessage,
+  toLLMMessages,
+} from "./message-utils";
 import {
   useMessageHistoryContext,
   defaultMessageHistoryConfig,
@@ -18,6 +22,7 @@ import {
   truncateToolResults,
   applySelectivePrune,
   buildSummaryBufferContext,
+  messagesToSummarize,
   runCompaction,
   shouldCompact,
 } from "./strategies";
@@ -192,17 +197,41 @@ export function useMessageHistory(
     llmMessages.length,
   ]);
 
-  // Auto-compaction trigger for summary-buffer
+  // Auto-compaction trigger for summary-buffer: the id of the last message to
+  // summarize now. Measured on what is still sent verbatim, so it fires again
+  // when the chat has grown by as much after a summary.
+  const dueThrough = useMemo(() => {
+    if (strategy !== "summary-buffer") return null;
+    const due = messagesToSummarize(
+      displayMessages.filter(
+        (m) => m.role !== "system" && !isCompactionMarker(m),
+      ),
+      compactionState,
+      {
+        recentBuffer: config.recentBuffer ?? 10,
+        maxTokens: config.maxContextTokens ?? 128000,
+        compactionThreshold: config.compactionThreshold ?? 0.75,
+      },
+    );
+    return due ? due[due.length - 1].id : null;
+  }, [
+    strategy,
+    displayMessages,
+    compactionState,
+    config.recentBuffer,
+    config.maxContextTokens,
+    config.compactionThreshold,
+  ]);
+
+  const latestMessages = useRef(displayMessages);
+  latestMessages.current = displayMessages;
   const isCompactingRef = useRef(false);
+  const failedThroughRef = useRef<string | null>(null);
   const [isCompacting, setIsCompacting] = useState(false);
   useEffect(() => {
-    if (
-      strategy !== "summary-buffer" ||
-      options.skipCompaction ||
-      isCompactingRef.current ||
-      !tokenUsage.isApproaching
-    )
-      return;
+    if (!dueThrough || isCompactingRef.current) return;
+    // Failed for exactly these messages: try again once there are more.
+    if (failedThroughRef.current === dueThrough) return;
 
     isCompactingRef.current = true;
     setIsCompacting(true);
@@ -216,6 +245,10 @@ export function useMessageHistory(
       summarizer: options.summarizer,
     })
       .then((result) => {
+        // Another chat may have been opened while this one was summarized.
+        const { summarizedThrough } = result;
+        if (!latestMessages.current.some(({ id }) => id === summarizedThrough))
+          return;
         if (result.newSummary) {
           const event: CompactionEvent = {
             type: "auto",
@@ -227,6 +260,7 @@ export function useMessageHistory(
           setCompactionState((prev) => ({
             ...prev,
             rollingSummary: result.newSummary!,
+            summarizedThrough,
             lastCompactionAt: Date.now(),
             compactionCount: prev.compactionCount + 1,
             totalTokensSaved: prev.totalTokensSaved + (result.tokensSaved ?? 0),
@@ -234,11 +268,18 @@ export function useMessageHistory(
           config.onCompaction?.(event);
         }
       })
+      .catch((error) => {
+        // Nothing is lost: the messages are still sent verbatim.
+        failedThroughRef.current = dueThrough;
+        console.warn("[useMessageHistory] Compaction failed:", error);
+      })
       .finally(() => {
         isCompactingRef.current = false;
         setIsCompacting(false);
       });
-  }, [tokenUsage.isApproaching, strategy]);
+    // `isCompacting`: what became due in the meantime gets its turn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dueThrough, isCompacting]);
 
   // ── Public API ────────────────────────────────────────────────
 
@@ -272,6 +313,7 @@ export function useMessageHistory(
         setCompactionState((prev) => ({
           ...prev,
           rollingSummary: result.newSummary!,
+          summarizedThrough: result.summarizedThrough,
           lastCompactionAt: Date.now(),
           compactionCount: prev.compactionCount + 1,
           totalTokensSaved: prev.totalTokensSaved + (result.tokensSaved ?? 0),

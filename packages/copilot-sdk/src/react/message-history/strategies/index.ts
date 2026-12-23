@@ -4,7 +4,9 @@ export { applySelectivePrune } from "./selective-prune";
 export type { SelectivePruneOptions } from "./selective-prune";
 export {
   buildSummaryBufferContext,
+  messagesToSummarize,
   runCompaction,
+  selectHistory,
   shouldCompact,
 } from "./summary-buffer";
 export type {

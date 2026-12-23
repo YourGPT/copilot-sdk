@@ -68,6 +68,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
       resolve: (result: {
         approved: boolean;
         extraData?: Record<string, unknown>;
+        reason?: string;
       }) => void;
       execution: ToolExecution;
     }
@@ -370,7 +371,7 @@ export class AbstractAgentLoop implements AgentLoopActions {
         const rejectedResult: ToolResponse = {
           toolCallId: toolCall.id,
           success: false,
-          error: "Tool execution was rejected by user",
+          error: approvalResult.reason || "Tool execution was rejected by user",
         };
         this.updateToolExecution(toolCall.id, {
           status: "rejected",
@@ -453,7 +454,11 @@ export class AbstractAgentLoop implements AgentLoopActions {
   private waitForApproval(
     executionId: string,
     execution: ToolExecution,
-  ): Promise<{ approved: boolean; extraData?: Record<string, unknown> }> {
+  ): Promise<{
+    approved: boolean;
+    extraData?: Record<string, unknown>;
+    reason?: string;
+  }> {
     return new Promise((resolve) => {
       this.pendingApprovals.set(executionId, { resolve, execution });
     });
@@ -494,12 +499,11 @@ export class AbstractAgentLoop implements AgentLoopActions {
   ): void {
     const pending = this.pendingApprovals.get(executionId);
     if (pending) {
-      if (reason) {
-        this.updateToolExecution(executionId, {
-          error: reason,
-        });
-      }
-      pending.resolve({ approved: false });
+      pending.resolve({
+        approved: false,
+        // `onClick={onReject}` passes a click event here.
+        reason: typeof reason === "string" ? reason : undefined,
+      });
       this.pendingApprovals.delete(executionId);
     }
   }
