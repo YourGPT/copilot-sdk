@@ -62,6 +62,7 @@ export {
   braveProvider,
   searxngProvider,
   exaProvider,
+  keenableProvider,
 } from "./tools";
 
 export type {

@@ -158,6 +158,17 @@ const webSearch = exaSearch({
 ```
 Get API key: [exa.ai](https://exa.ai)
   </Accordion>
+  <Accordion title="Keenable">
+```ts
+import { keenableSearch } from '@yourgpt/copilot-sdk/tools/keenable';
+
+const webSearch = keenableSearch({
+  apiKey: process.env.KEENABLE_API_KEY, // optional
+  maxResults: 5,
+});
+```
+Works without an API key (public endpoint); pass a key to use the keyed endpoint. Requests are logged on the default data policy with or without a key, see [Keenable data privacy](https://docs.keenable.ai/data-privacy). Docs: [docs.keenable.ai](https://docs.keenable.ai/api-reference/search)
+  </Accordion>
   <Accordion title="SearXNG (Self-hosted)">
 ```ts
 import { searxngSearch } from '@yourgpt/copilot-sdk/tools/searxng';
