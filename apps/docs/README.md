@@ -35,8 +35,7 @@ the features available in source on `main`.
 
 Dedicated guides cover parameters/fallback, Responses and caching, system prompt
 compatibility, images in tool results, TTS/STT, Decisions, realtime and image
-generation. The [Feature Lab guide](content/docs/feature-lab.mdx) documents manual
-checks and exact live-versus-fixture coverage.
+generation.
 
 The documentation and Feature Lab deploy from `main`. npm publication remains
 separate from those website deployments.
@@ -56,8 +55,7 @@ caller's provider key; they do not use shared environment keys.
 
 ## Release and deployment
 
-The [2.6.0 upgrade guide](content/docs/release-2-6.mdx) describes the combined
-SDK features and compatibility changes. A website deployment does not publish npm packages.
+A website deployment does not publish npm packages.
 The Release workflow is manual, with publishing disabled by default. Exact npm
 versions and dist-tags must be approved separately.
 
