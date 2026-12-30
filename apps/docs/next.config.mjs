@@ -113,6 +113,17 @@ const config = {
         destination: "/docs/chat/ui",
         permanent: true,
       },
+      // ── removed pages ────────────────────────────────────────────────────
+      {
+        source: "/docs/feature-lab",
+        destination: "/docs",
+        permanent: true,
+      },
+      {
+        source: "/docs/release-2-6",
+        destination: "/docs",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

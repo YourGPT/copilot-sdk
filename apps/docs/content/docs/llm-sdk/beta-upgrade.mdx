@@ -31,12 +31,11 @@ a later upgrade; an unqualified install follows `latest`, not `beta`.
 | Native Decisions                                                             | Available on `main`; not in the published versions above |
 | Realtime voice; image generation and editing                                 | Available on `main`; not in the published versions above |
 | Modern OpenRouter reasoning controls                                        | Available on `main`; not in the published versions above |
-| Playground Feature Lab                                                       | Runs workspace source; see the Feature Lab guide    |
+| Playground Feature Lab                                                       | Runs workspace source                               |
 
 The workspace packages are versioned `2.6.0`, but that version has not been
 published to npm as of the check above. The documentation and playground deploy
-from `main` separately from npm. See the [2.6.0 upgrade guide](/docs/release-2-6)
-for the combined feature set and compatibility changes.
+from `main` separately from npm.
 
 ## Compatibility fixes in 2.6.0-beta.3
 
@@ -135,8 +134,7 @@ Google, xAI and Fireworks shared transport paths used fixtures, not live keys.
 
 The combined source merged in [PR #131](https://github.com/YourGPT/copilot-sdk/pull/131)
 passed 550 automated tests, both application builds and public deployment checks.
-[Feature Lab testing](/docs/feature-lab) lists live coverage and skips. Direct
-Jev/Cloudflare calls and physical audio quality still require validation.
+Direct Jev/Cloudflare calls and physical audio quality still require validation.
 
 For an existing app, pin the intended package versions, retain conversation
 metadata in custom storage, apply the public-response boundary, and test its

@@ -138,7 +138,6 @@ function Dashboard() {
                   {[
                     ["Quick start", "/getting-started"],
                     ["Tool calling", "/tools"],
-                    ["Feature guides", "/feature-lab"],
                   ].map(([label, path]) => (
                     <a
                       key={path}

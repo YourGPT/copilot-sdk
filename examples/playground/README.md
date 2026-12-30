@@ -5,8 +5,7 @@ and exercises Copilot tools. The [Feature Lab](https://copilot-sdk.yourgpt.ai/pl
 provides focused SDK examples and shares the same **API keys** dialog and saved keys.
 Both pages run workspace SDK packages built from this repository.
 
-The [step-by-step testing guide](../../apps/docs/content/docs/feature-lab.mdx)
-covers every control and expected result. See
+See
 [package availability](../../apps/docs/content/docs/llm-sdk/beta-upgrade.mdx)
 when using an npm installation instead of workspace source.
 

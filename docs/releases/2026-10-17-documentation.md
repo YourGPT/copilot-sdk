@@ -16,7 +16,7 @@ No runtime implementation, package version, npm tag or deployment changed.
 | Native Decisions and direct-provider test limitations    | [Decisions](../../apps/docs/content/docs/llm-sdk/decisions.mdx)                |
 | Realtime setup, permissions and lifecycle                | [Realtime](../../apps/docs/content/docs/llm-sdk/realtime.mdx)                  |
 | Image generation and editing                             | [Images](../../apps/docs/content/docs/llm-sdk/image-generation.mdx)            |
-| Each manual test, expected results and deployment status | [Feature Lab](../../apps/docs/content/docs/feature-lab.mdx)                    |
+| Each manual test, expected results and deployment status | Feature Lab guide (removed)                                                    |
 
 The LLM sidebar and overview expose all guides. Provider, server, generation,
 tool and playground pages cross-link the relevant contracts. Package docs no

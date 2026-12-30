@@ -24,8 +24,7 @@ npm install @yourgpt/copilot-sdk @yourgpt/llm-sdk
 
 Copilot supports tool execution, Responses conversation state, native image tool
 results, microphone recording, and experimental realtime voice with
-`RealtimeVoiceSession` and `useRealtimeVoice`. See the
-[2.6.0 upgrade guide](https://copilot-sdk.yourgpt.ai/docs/release-2-6),
+`RealtimeVoiceSession` and `useRealtimeVoice`. See
 [image tools](https://copilot-sdk.yourgpt.ai/docs/tools/image-results),
 [voice input](https://copilot-sdk.yourgpt.ai/docs/chat/voice-input), and
 [realtime voice](https://copilot-sdk.yourgpt.ai/docs/llm-sdk/realtime) for examples
